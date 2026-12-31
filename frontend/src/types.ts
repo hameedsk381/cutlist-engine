@@ -323,3 +323,43 @@ export interface AssistantAnswer {
   reply: string;
   proposals: AssistantProposal[];
 }
+
+/** One letter per laminated face: A is the main laminate, B the inner one. */
+export type LaminateChoice = 'A' | 'AA' | 'AB' | 'B' | 'BB';
+
+export interface HardwareLine {
+  item: string;
+  detail: string;
+  quantity: number;
+}
+
+export interface OrderSettings {
+  laminate: Record<string, LaminateChoice>;
+  names: Record<string, string>;
+  spare: Record<string, number>;
+  /** null: use the counts suggested from part names. */
+  hardware: HardwareLine[] | null;
+}
+
+export interface OrderSheetRow {
+  key: string;
+  name: string;
+  default_name: string;
+  size: string;
+  planned: number;
+  spare: number;
+  quantity: number;
+  from_offcuts?: number;
+}
+
+export interface MaterialOrder {
+  boards: OrderSheetRow[];
+  laminates: OrderSheetRow[];
+  tape: { board_thickness: number; thickness: number; planned_m: number; quantity: number }[];
+  hardware: HardwareLine[];
+  hardware_is_suggested: boolean;
+  suggested_hardware: HardwareLine[];
+  warnings: string[];
+  settings: OrderSettings;
+  text: string;
+}

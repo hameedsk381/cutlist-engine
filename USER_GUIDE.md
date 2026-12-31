@@ -89,6 +89,16 @@ Open **Quote for your customer**, fill in labour, hardware, margin and the custo
 - **Write names and notes in English letters.** The PDF cannot print Hindi yet; if the customer name or a note has Hindi letters the download stops and says which field.
 - If the 3D model has problems, a warning sits above the button. Fix them before you send a price.
 
+### Material order list
+
+Open **Material order list** on a finished plan to see what to buy: board sheets by thickness, laminate, edge tape and hardware. It has no prices, so you can send it to a dealer as it is. Press **Copy as a message** to paste it into a chat, or **Download for Excel (CSV)**.
+
+- **Boards** are the new sheets the cutting plan uses. The waste is already in that number, so no percentage is added. Pieces from your saved offcuts are not counted. Add whole **Spare** sheets if you want some in hand, and type the brand or grade so the dealer knows what to send.
+- **Laminate** starts at none, because many boards are bought already laminated. Open **Choose laminate for each part** to set it. There are two kinds, a main laminate and an inner one, so shutters and carcass can differ. Each panel is counted 5 mm bigger on every edge for trimming, and fitted onto 2440 × 1220 mm sheets. If your workshop presses laminate onto full sheets before cutting, order one laminate sheet per board sheet for each side instead.
+- **Edge tape** is the plan's length plus 10%, split by board thickness because that decides the tape width.
+- **Hardware** starts with hinges and drawer channels worked out from part names such as "Shutter" and "Drawer side". It is only a suggestion: check it, and add handles, screws and the rest yourself. Once you save your own list, it is kept when the plan is re-run.
+- A warning appears if some parts are too big for a sheet or the 3D model has problems. Fix those before ordering.
+
 ### Problems with the 3D model
 
 When the model behind a plan has real problems, a warning card sits at the top of the plan page, before the numbers. The software measures each problem itself: parts bigger than the sheet, many solids that are not flat panels (handles, legs, decoration), too many different thicknesses, sheets that are mostly empty, many sizes rebuilt from loose faces, and a failed confidence check. Each comes with the numbers found and how to fix it.

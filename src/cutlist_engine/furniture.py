@@ -436,13 +436,18 @@ def build_parts(spec: FurnitureSpec) -> tuple[list[Part], tuple[str, ...]]:
     return parts, tuple(notes)
 
 
+def hinges_for_height(height: float) -> int:
+    """Hinges on one shutter of this height in mm."""
+    return 2 if height <= 900 else 3 if height <= 1600 else 4 if height <= 2100 else 5
+
+
 def hardware_for(parts: list[Part]) -> list[dict[str, Any]]:
     """Suggested hardware counts, read off the generated parts."""
     hinges = 0
     for part in parts:
         if part.name.startswith("Shutter"):
             height = part.length
-            hinges += 2 if height <= 900 else 3 if height <= 1600 else 4 if height <= 2100 else 5
+            hinges += hinges_for_height(height)
     channels: dict[float, int] = {}
     for part in parts:
         if part.name.endswith(" side L"):

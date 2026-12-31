@@ -1,4 +1,4 @@
-import type { AssistantAnswer, BrandProfile, LinearPlan, PartOverrides, QuoteInput } from './types';
+import type { AssistantAnswer, BrandProfile, MaterialOrder, OrderSettings, LinearPlan, PartOverrides, QuoteInput } from './types';
 import axios from 'axios';
 import type {
   ExtractResult, FinalizeResult, ProcessResult, ReviewDecisions,
@@ -356,6 +356,26 @@ export async function downloadQuotePdf(projectId: number, name: string, withPart
     }
     throw err;
   }
+}
+
+export async function getOrder(projectId: number): Promise<MaterialOrder> {
+  return (await api.get(`/api/projects/${projectId}/order`)).data;
+}
+
+export async function saveOrder(projectId: number, settings: OrderSettings): Promise<MaterialOrder> {
+  return (await api.put(`/api/projects/${projectId}/order`, settings)).data;
+}
+
+export async function downloadOrderCsv(projectId: number, name: string): Promise<void> {
+  const r = await api.get(`/api/projects/${projectId}/order.csv`, { responseType: 'blob' });
+  const blobUrl = URL.createObjectURL(r.data as Blob);
+  const a = document.createElement('a');
+  a.href = blobUrl;
+  a.download = `${name.replace(/[^A-Za-z0-9._-]+/g, '-') || 'project'}-order.csv`;
+  document.body.appendChild(a);
+  a.click();
+  a.remove();
+  window.setTimeout(() => URL.revokeObjectURL(blobUrl), 10_000);
 }
 
 export async function linearNest(payload: Record<string, unknown>): Promise<LinearPlan> {

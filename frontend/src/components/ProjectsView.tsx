@@ -10,6 +10,7 @@ import LanguageSwitch from './LanguageSwitch';
 import LinearView from './LinearView';
 import ChatDrawer from './ChatDrawer';
 import { EdgeBandingCard, QuoteCard } from './PlanTools';
+import { OrderCard } from './OrderCard';
 import BrandCard from './BrandCard';
 import {
   aiAvailable, artifactDownloadUrl, askAssistant, createApiKey, createProject, createProjectFromDescription, deleteAccount, deleteOffcut, deleteProject, updateProjectSettings, friendlyError, getProject,
@@ -453,6 +454,7 @@ export default function ProjectsView({ user, onSignOut }: Props) {
           tools={finalized?.gated ? undefined : (
             <>
               <EdgeBandingCard key={`band-${active.id}`} result={result} saved={savedOverrides} onApply={handleApplyBanding} busy={!!busy} />
+              <OrderCard key={`order-${active.id}`} projectId={active.id} projectName={active.name} result={result} />
               <QuoteCard key={`quote-${active.id}-${JSON.stringify(quote)}`} result={result} saved={quote} totals={quoteTotals} onSave={handleSaveQuote} busy={!!busy} projectId={active.id} projectName={active.name} />
               <BrandCard />
             </>

@@ -64,6 +64,7 @@ from .saas.db import init_db
 from .saas.routes import router as saas_router
 from .saas.ai_routes import router as saas_ai_router
 from .saas.brand_routes import router as saas_brand_router
+from .saas.order_routes import router as saas_order_router
 from .saas.skp_routes import router as saas_skp_router
 from .outputs import (
     write_cutlist_csv,
@@ -161,6 +162,7 @@ async def security_headers(request: Request, call_next):
 app.include_router(saas_router)
 app.include_router(saas_ai_router)
 app.include_router(saas_brand_router)
+app.include_router(saas_order_router)
 app.include_router(saas_skp_router)
 
 FRONTEND_DIR = Path(

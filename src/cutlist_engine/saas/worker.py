@@ -37,6 +37,7 @@ def run_job(project: Project) -> dict:
     """Process a project's model and write all artifacts. Returns job payload."""
     config_kwargs = json.loads(project.config_json or "{}")
     config_kwargs.pop("quote", None)  # pricing inputs, not engine settings
+    config_kwargs.pop("order", None)  # what to buy, not how to cut
     config = ProcessConfig(**config_kwargs)
 
     triangles = load_model(Path(project.model_path))
