@@ -549,6 +549,15 @@ table.cut .qty { font-weight: 800; font-size: 17px; }
 .job-line-foot { grid-column: 1 / -1; }
 .job-add { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 8px; }
 .version-row { border: 1.5px solid var(--border); border-radius: 10px; padding: 10px 12px; display: grid; gap: 4px; }
+.stage-row { display: grid; grid-template-columns: minmax(0, 1fr) 112px 44px; gap: 8px; align-items: center; }
+.stage-row .btn { padding: 0; min-width: 44px; }
+.stage-check { display: grid; grid-template-columns: 24px minmax(0, 1fr) auto 76px; gap: 8px; align-items: center; min-height: 48px; border-bottom: 1px solid var(--border); cursor: pointer; }
+.stage-check > :last-child { text-align: right; }
+.money-tiles { display: grid; grid-template-columns: repeat(auto-fit, minmax(130px, 1fr)); gap: 8px; }
+.money-tiles > div { border: 1.5px solid var(--border); border-radius: 10px; padding: 10px 12px; display: grid; gap: 2px; }
+.money-tiles strong { font-size: 18px; }
+.entry-row { display: grid; grid-template-columns: minmax(0, 1fr) auto 40px; gap: 8px; align-items: center; min-height: 48px; border-bottom: 1px solid var(--border); }
+.entry-row .btn { padding: 0; min-width: 40px; }
 .quote-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 12px; }
 .quote-grid .input-row .input { max-width: none; }
 table.quote-lines tbody tr { cursor: default; }

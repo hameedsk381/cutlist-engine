@@ -8,6 +8,7 @@ import {
 import type { ClientJob, ClientJobData, ClientJobSummary, JobItem, JobRoom, JobUnit, PricedLine, SaaSProject } from '../types';
 import { ClientLink } from './ClientLink';
 import { ApprovalPanel } from './ApprovalPanel';
+import { MoneyPanel, StagesEditor } from './MoneyPanel';
 import { VERSION_STATUS } from '../format';
 
 interface Props {
@@ -32,7 +33,7 @@ const WORK: { label: string; unit: JobItem['unit'] }[] = [
 ];
 const ROOMS = ['Living room', 'Kitchen', 'Master bedroom', 'Bedroom', 'Bathroom', 'Study', 'Pooja room', 'Balcony'];
 const EMPTY: ClientJobData = {
-  client: '', phone: '', address: '', note: '', rooms: [], fee: { mode: 'none', value: 0, area: 0 }, discount: 0, show_rates: true,
+  client: '', phone: '', address: '', note: '', rooms: [], fee: { mode: 'none', value: 0, area: 0 }, discount: 0, show_rates: true, stages: [],
 };
 const PROBLEM: Record<string, string> = {
   no_quote: 'No quote saved on this unit yet', not_ready: 'Its cutting plan is not ready', deleted: 'Project deleted', currency: 'Not priced in rupees',
@@ -64,7 +65,7 @@ export default function JobsView({ projects, openId, onOpenIdChange, onOpenProje
     finally { setBusy(false); }
   };
   const remove = async (job: ClientJobSummary) => {
-    if (!window.confirm(tf('Delete the job "{name}"? Its quote, client link and approvals are removed for good. Your cutting projects are kept.', { name: job.name }))) return;
+    if (!window.confirm(tf('Delete the job "{name}"? Its quote, client link, approvals and payment records are removed for good. Your cutting projects are kept.', { name: job.name }))) return;
     try { await deleteClientJob(job.id); await refresh(); } catch (err) { setError(friendlyError(err, t('Could not delete the job.'))); }
   };
 
@@ -76,6 +77,11 @@ export default function JobsView({ projects, openId, onOpenIdChange, onOpenProje
         <input className="input" style={{ flex: 1, minWidth: 200 }} aria-label={t('Name of the new job')} placeholder={t('Example: Rao residence, 3 BHK')} maxLength={120} value={name} onChange={e => setName(e.target.value)} />
         <button type="submit" className="btn btn-primary" disabled={busy || !name.trim()}><Plus size={18} /> {t('New client job')}</button>
       </form>
+      {!!jobs?.some(j => j.due > 0) && (
+        <div className="notice notice-warn" role="status">
+          <strong>{tf('Due from your clients now: {amount}', { amount: money(jobs.reduce((sum, j) => sum + j.due, 0)) })}</strong>
+        </div>
+      )}
       {jobs === null && !error && <LoaderCircle size={28} className="spinner" />}
       {jobs?.length === 0 && <p className="muted">{t('No client jobs yet. Name one above to start.')}</p>}
       {jobs?.map(job => (
@@ -87,6 +93,7 @@ export default function JobsView({ projects, openId, onOpenIdChange, onOpenProje
             </div>
             <div className="spacer" />
             {job.status && <span className={`small tone-${VERSION_STATUS[job.status].tone}`}><strong>{t(VERSION_STATUS[job.status].label)}</strong></span>}
+            {job.due > 0 && <span className="small tone-warn"><strong>{tf('{amount} due', { amount: money(job.due) })}</strong></span>}
             {job.missing > 0
               ? <span className="small" style={{ color: 'var(--warn)' }}>{tf('{count} without a price', { count: job.missing })}</span>
               : job.total !== null && <strong className="num">{money(job.total)}</strong>}
@@ -187,7 +194,7 @@ function JobEditor({ id, projects, onBack, onOpenProject }: EditorProps) {
       </section>
 
       <section className="card stack">
-        <h2>{t('Fee, discount and note')}</h2>
+        <h2>{t('Fee, payment stages and note')}</h2>
         <div className="quote-grid">
           <div className="field">
             <label htmlFor="job-fee">{t('Your design fee')}</label>
@@ -208,6 +215,7 @@ function JobEditor({ id, projects, onBack, onOpenProject }: EditorProps) {
           <label htmlFor="job-note">{t('Note on the quote')}</label>
           <textarea id="job-note" className="input" rows={2} maxLength={1000} value={data.note} placeholder={t('Example: Appliances are not included')} onChange={e => change({ note: e.target.value })} />
         </div>
+        <StagesEditor stages={data.stages ?? []} onChange={stages => change({ stages })} />
         <label className="grain-toggle">
           <input type="checkbox" checked={data.show_rates} onChange={e => change({ show_rates: e.target.checked })} /> {t('Show the client quantities and rates')}
         </label>
@@ -242,7 +250,7 @@ function JobEditor({ id, projects, onBack, onOpenProject }: EditorProps) {
                 <p className="small">
                   <strong>{t('Only you see this:')}</strong> {tf('costs {cost}, left for you {profit}.', { cost: money(priced.cost), profit: money(priced.profit) })}
                 </p>
-                {priced.uncosted > 0 && <p className="small" style={{ color: 'var(--warn)' }}>{tf('{count} lines have no cost of yours, so you will really keep less.', { count: priced.uncosted })}</p>}
+                {priced.uncosted > 0 && <p className="small" style={{ color: 'var(--warn)' }}>{tf('Lines with no planned cost: {count}. Expect to keep less than this.', { count: priced.uncosted })}</p>}
               </div>
             )}
             {complete && (
@@ -262,6 +270,8 @@ function JobEditor({ id, projects, onBack, onOpenProject }: EditorProps) {
           </>
         )}
       </section>
+
+      <MoneyPanel job={job} onJob={setJob} />
     </div>
   );
 }

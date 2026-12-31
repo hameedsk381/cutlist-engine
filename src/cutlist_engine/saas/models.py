@@ -3,7 +3,7 @@ from __future__ import annotations
 
 from datetime import datetime, timezone
 
-from sqlalchemy import Boolean, DateTime, ForeignKey, Integer, String, Text, UniqueConstraint
+from sqlalchemy import BigInteger, Boolean, DateTime, ForeignKey, Integer, String, Text, UniqueConstraint
 from sqlalchemy.orm import Mapped, mapped_column, relationship
 
 from .db import Base
@@ -94,6 +94,8 @@ class ClientJob(Base):
     name: Mapped[str] = mapped_column(String(255))
     data_json: Mapped[str] = mapped_column(Text, default="{}")
     """What the designer typed (see client_job.py). Amounts are never stored."""
+    reached_json: Mapped[str | None] = mapped_column(Text, nullable=True)
+    """Labels of the payment stages the work has reached, so their money is due."""
     share_token: Mapped[str | None] = mapped_column(String(64), unique=True, nullable=True, index=True)
     """Public token for the client's page."""
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=utcnow)
@@ -101,6 +103,9 @@ class ClientJob(Base):
 
     user: Mapped[User] = relationship(back_populates="client_jobs")
     versions: Mapped[list["QuoteVersion"]] = relationship(
+        back_populates="job", cascade="all, delete-orphan"
+    )
+    payments: Mapped[list["JobPayment"]] = relationship(
         back_populates="job", cascade="all, delete-orphan"
     )
 
@@ -124,6 +129,25 @@ class QuoteVersion(Base):
     message: Mapped[str | None] = mapped_column(Text, nullable=True)
 
     job: Mapped[ClientJob] = relationship(back_populates="versions")
+
+
+class JobPayment(Base):
+    """Money received from the client or spent on a job, as the designer recorded it."""
+    __tablename__ = "job_payments"
+
+    id: Mapped[int] = mapped_column(primary_key=True)
+    job_id: Mapped[int] = mapped_column(ForeignKey("client_jobs.id"), index=True)
+    direction: Mapped[str] = mapped_column(String(3))
+    """in | out"""
+    paise: Mapped[int] = mapped_column(BigInteger)
+    day: Mapped[str] = mapped_column(String(10))
+    """The date of the payment, YYYY-MM-DD."""
+    method: Mapped[str] = mapped_column(String(16), default="other")
+    party: Mapped[str] = mapped_column(String(120), default="")
+    note: Mapped[str] = mapped_column(String(200), default="")
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=utcnow)
+
+    job: Mapped[ClientJob] = relationship(back_populates="payments")
 
 
 class ApiKey(Base):

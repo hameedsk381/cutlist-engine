@@ -161,6 +161,7 @@ def build_quote_pdf(
                         *(("name of a front area", a.get("name", "")) for a in totals.get("areas") or []
                           if totals.get("pricing") == "area"),
                         *((f'line "{label[:40]}"', label) for label, _ in totals.get("lines") or []),
+                        *((f'payment stage "{p["label"][:40]}"', p["label"]) for p in totals.get("payments") or []),
                         *(("name of a unit", u["name"]) for u in (summary.get("home") or {}).get("units") or [])):
         if not printable(text or ""):
             raise ValueError(f"The {label} has characters the PDF cannot print yet. Write it with English letters.")
@@ -260,6 +261,15 @@ def build_quote_pdf(
     price_table = Table(rows, colWidths=[A4[0] - 2 * MARGIN - 50 * mm, 50 * mm])
     price_table.setStyle(TableStyle(styles))
     story += [Paragraph("PRICE", h_section), price_table]
+
+    # --- When it is paid (client jobs) ---
+    if totals.get("payments"):
+        stages = Table([[Paragraph(esc(p["label"]), base), Paragraph(money(p["amount"], currency), right)] for p in totals["payments"]],
+                       colWidths=[A4[0] - 2 * MARGIN - 50 * mm, 50 * mm])
+        stages.setStyle(TableStyle([
+            ("LINEBELOW", (0, 0), (-1, -2), 0.4, colors.HexColor("#e5e3dc")), ("VALIGN", (0, 0), (-1, -1), "MIDDLE"),
+            ("TOPPADDING", (0, 0), (-1, -1), 4), ("BOTTOMPADDING", (0, 0), (-1, -1), 4)]))
+        story.append(KeepTogether([Paragraph("PAYMENT STAGES" + (" (WITH TAX)" if priced["tax"] else ""), h_section), stages]))
 
     # --- What it covers ---
     scope = _scope(summary)

@@ -16,6 +16,7 @@ from typing import Any
 
 from sqlalchemy.orm import Session
 
+from .job_money import normalise_stages
 from .models import Job, Project
 from .quote import quote_totals
 
@@ -104,6 +105,7 @@ def normalise_job(raw: Any) -> dict[str, Any]:
                 "area": _number(fee.get("area"), "The floor area", 1_000_000)},
         "discount": _number(raw.get("discount"), "The discount"),
         "show_rates": bool(raw.get("show_rates", True)),
+        "stages": normalise_stages(raw.get("stages")),
     }
 
 
@@ -237,4 +239,4 @@ def client_totals(data: dict[str, Any], priced: dict[str, Any]) -> dict[str, Any
     if priced["discount"]:
         add("Discount", -priced["discount"], "discount")
     return {"pricing": "job", "currency": "INR", "lines": lines, "keys": keys, "total": priced["total"],
-            "customer": data["client"], "note": data["note"]}
+            "customer": data["client"], "note": data["note"], "stages": data.get("stages") or []}

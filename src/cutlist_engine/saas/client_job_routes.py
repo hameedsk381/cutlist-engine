@@ -10,10 +10,10 @@ from fastapi import APIRouter, BackgroundTasks, Depends, Form, HTTPException
 from fastapi.responses import HTMLResponse, RedirectResponse, Response
 from sqlalchemy.orm import Session
 
-from . import approval, emailer
+from . import approval, emailer, job_money
 from .brand import load_brand, logo_path
 from .client_job import client_totals, load_projects, normalise_job, price_job
-from .models import ClientJob, QuoteVersion, User
+from .models import ClientJob, JobPayment, QuoteVersion, User
 from .quote_pdf import build_quote_pdf
 from .ratelimit import limit
 from .security import get_current_user, get_db
@@ -39,11 +39,22 @@ def _priced(job: ClientJob, db: Session) -> tuple[dict, dict]:
 def _payload(job: ClientJob, db: Session) -> dict:
     data, priced = _priced(job, db)
     totals = client_totals(data, priced)
-    current = approval.snapshot(job, totals, load_brand(job.user)) if totals else None
+    found = approval.versions(job, db)
+    current = approval.snapshot(job, totals, load_brand(job.user), found) if totals else None
+    entries, approved = _entries(job, db), approval.last_approved(found)
     return {
         "id": job.id, "name": job.name, "data": data, "priced": priced, "approval": approval.payload(job, current, db),
+        "money": {
+            **job_money.standing(job, approved, entries), "profit": job_money.profit(approved, entries, priced["cost"]),
+            "entries": [job_money.entry_payload(entry) for entry in entries],
+        },
         "share_url": f"/quote/{job.share_token}" if job.share_token else None,
     }
+
+
+def _entries(job: ClientJob, db: Session) -> list[JobPayment]:
+    """Newest first."""
+    return db.query(JobPayment).filter(JobPayment.job_id == job.id).order_by(JobPayment.day.desc(), JobPayment.id.desc()).all()
 
 
 def _name(payload: dict) -> str:
@@ -63,8 +74,11 @@ def list_jobs(user: User = Depends(get_current_user), db: Session = Depends(get_
     out = []
     for job in rows:
         data, priced = _priced(job, db)
-        shown = approval.shown_to_client(approval.versions(job, db))
+        found = approval.versions(job, db)
+        shown = approval.shown_to_client(found)
+        stands = job_money.standing(job, approval.last_approved(found), _entries(job, db))
         out.append({
+            "due": stands["due"], "balance": stands["balance"],
             "status": None if shown is None else "expired" if approval.is_expired(shown) else shown.status,
             "id": job.id, "name": job.name, "client": data["client"], "rooms": len(data["rooms"]),
             "total": None if priced["empty"] else priced["total"], "missing": len(priced["missing"]),
@@ -143,8 +157,9 @@ def _version(job: ClientJob, number: int, db: Session) -> QuoteVersion:
 def send_version(job_id: int, user: User = Depends(get_current_user), db: Session = Depends(get_db)):
     """Fix today's quote as a new version for the client to approve, and make sure they have a link."""
     job = _owned(job_id, user, db)
-    copy = approval.snapshot(job, _complete_totals(job, db), load_brand(user))
-    shown = approval.shown_to_client(approval.versions(job, db))
+    found = approval.versions(job, db)
+    copy = approval.snapshot(job, _complete_totals(job, db), load_brand(user), found)
+    shown = approval.shown_to_client(found)
     if shown is not None and not approval.is_expired(shown) and json.loads(shown.snapshot_json) == copy:
         raise HTTPException(409, f"Nothing has changed since version {shown.number}.")
     if not job.share_token:
@@ -167,6 +182,47 @@ def withdraw_version(job_id: int, number: int, user: User = Depends(get_current_
     return _payload(job, db)
 
 
+@router.post("/api/client-jobs/{job_id}/payments", status_code=201)
+def add_payment(job_id: int, payload: dict, user: User = Depends(get_current_user), db: Session = Depends(get_db)):
+    """Record money received from the client or spent on the job. No money is moved."""
+    job = _owned(job_id, user, db)
+    try:
+        entry = job_money.normalise_entry(payload)
+    except ValueError as exc:
+        raise HTTPException(422, str(exc)) from exc
+    if db.query(JobPayment).filter(JobPayment.job_id == job.id).count() >= job_money.MAX_ENTRIES:
+        raise HTTPException(422, f"A job can have at most {job_money.MAX_ENTRIES} payments.")
+    db.add(JobPayment(job_id=job.id, **entry))
+    db.commit()
+    return _payload(job, db)
+
+
+@router.delete("/api/client-jobs/{job_id}/payments/{payment_id}")
+def delete_payment(job_id: int, payment_id: int, user: User = Depends(get_current_user), db: Session = Depends(get_db)):
+    """Remove an entry that was typed by mistake."""
+    job = _owned(job_id, user, db)
+    if not db.query(JobPayment).filter(JobPayment.id == payment_id, JobPayment.job_id == job.id).delete(synchronize_session=False):
+        raise HTTPException(404, "Payment not found")
+    db.commit()
+    return _payload(job, db)
+
+
+@router.put("/api/client-jobs/{job_id}/reached")
+def set_reached(job_id: int, payload: dict, user: User = Depends(get_current_user), db: Session = Depends(get_db)):
+    """Mark which payment stages the work has reached, so their money is due."""
+    job = _owned(job_id, user, db)
+    approved = approval.last_approved(approval.versions(job, db))
+    if approved is None:
+        raise HTTPException(409, "Nothing is due until the client has approved a version.")
+    labels = {row["label"] for row in job_money.stage_rows(approved)}
+    wanted = payload.get("stages")
+    if not isinstance(wanted, list) or not all(isinstance(label, str) for label in wanted) or not labels.issuperset(wanted):
+        raise HTTPException(422, "That payment stage is not in the approved version.")
+    job.reached_json = json.dumps(sorted(set(wanted)))
+    db.commit()
+    return _payload(job, db)
+
+
 @router.get("/api/client-jobs/{job_id}/quote.pdf")
 def job_pdf(
     job_id: int, version: int | None = None, user: User = Depends(get_current_user), db: Session = Depends(get_db),
@@ -176,6 +232,7 @@ def job_pdf(
     brand, name, number, made, note = load_brand(user), job.name, f"J-{job.id:04d}", datetime.now(), ""
     if version is None:
         totals = _complete_totals(job, db)
+        totals["payments"] = approval.snapshot(job, totals, brand, approval.versions(job, db))["payments"]
     else:
         fixed = _version(job, version, db)
         copy = json.loads(fixed.snapshot_json)
@@ -213,10 +270,20 @@ def _client_page(job: ClientJob, db: Session, problem: str = "", status_code: in
     if shown is not None:
         copy = json.loads(shown.snapshot_json)
         above, below = approval.page_parts(shown, found, f"/quote/{job.share_token}", problem)
+        approved = approval.last_approved(found)
+        entries = _entries(job, db)
+        if approved is not None:
+            stands, settled = job_money.standing(job, approved, entries), shown.number == approved.number
+            # Beside a version still to be decided, the agreed one's payments only matter once money is involved.
+            if settled or stands["due"] or stands["received"]:
+                below = approval.money_part(stands, entries, approved.number) + below
+            page["hide_stages"] = settled
         page |= {"brand": approval.frozen_brand(brand, copy), "project_name": copy["name"], "totals": approval.as_totals(copy),
                  "above": above, "below": below}
     elif not found:
-        page["totals"] = client_totals(*_priced(job, db))
+        page["totals"] = totals = client_totals(*_priced(job, db))
+        if totals:
+            totals["payments"] = approval.snapshot(job, totals, brand, found)["payments"]
     return HTMLResponse(render_share_page(**page), status_code=status_code, headers=_PRIVATE)
 
 

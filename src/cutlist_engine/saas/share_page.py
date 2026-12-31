@@ -74,10 +74,12 @@ def _studio(brand: dict[str, Any], logo_png: bytes | None) -> str:
 def render_share_page(
     *, project_name: str, brand: dict[str, Any], logo_png: bytes | None = None,
     summary: dict[str, Any] | None = None, totals: dict[str, Any] | None = None, above: str = "", below: str = "",
+    hide_stages: bool = False,
 ) -> str:
     """`summary` is None while there is no finished plan; `totals` is None when no quote is saved.
 
-    `above` and `below` are ready-made html around the price (see approval.py)."""
+    `above` and `below` are ready-made html around the price (see approval.py). `hide_stages` leaves out
+    the payment stages when `above` or `below` already shows them with what was paid."""
     e = html.escape
     out = [_studio(brand, logo_png)]
     if totals and totals.get("customer"):
@@ -110,6 +112,9 @@ def render_share_page(
                         f'<tr{style}><td>{e(label)}</td><td class="amount">{e(rupees(amount, currency))}</td></tr>'
                         for label, amount, style in rows)
         out.append(f"<h2>Price</h2><table><tbody>{cells}</tbody></table>")
+        if totals.get("payments") and not hide_stages:
+            stages = "".join(f'<tr><td>{e(p["label"])}</td><td class="amount">{rupees(p["amount"], currency)}</td></tr>' for p in totals["payments"])
+            out.append(f'<h2>How you pay{" (with tax)" if priced["tax"] else ""}</h2><table><tbody>{stages}</tbody></table>')
         if totals.get("note"):
             out.append(f'<h2>Notes</h2><p class="text">{e(totals["note"])}</p>')
         if brand.get("terms"):

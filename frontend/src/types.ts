@@ -281,6 +281,41 @@ export interface ClientJobData {
   fee: { mode: 'none' | 'percent' | 'fixed' | 'sqft'; value: number; area: number };
   discount: number;
   show_rates: boolean;
+  stages: PaymentStage[];
+}
+
+/** A share of the total with tax, due when the work reaches it. */
+export interface PaymentStage {
+  label: string;
+  percent: number;
+}
+
+/** Money in from the client or out for the job, as the designer recorded it. */
+export interface PaymentEntry {
+  id: number;
+  direction: 'in' | 'out';
+  amount: number;
+  date: string;
+  method: 'upi' | 'bank' | 'cash' | 'cheque' | 'other';
+  party: string;
+  note: string;
+}
+
+export interface JobMoney {
+  /** With tax, from the approved version. Null before one is approved. */
+  agreed: number | null;
+  received: number;
+  due: number;
+  balance: number | null;
+  /** Paid beyond what was agreed. */
+  extra: number;
+  stages: { label: string; amount: number; reached: boolean; paid: number; state: 'paid' | 'due' | 'part' | 'later' }[];
+  entries: PaymentEntry[];
+  /** Never shown to the client. */
+  profit: {
+    spent: number; planned_cost: number; in_hand: number; over_plan: number;
+    before_tax: number | null; tax: number | null; expected: number | null;
+  };
 }
 
 export interface PricedLine {
@@ -328,6 +363,7 @@ export interface ClientJob {
     empty: boolean;
   };
   approval: JobApproval;
+  money: JobMoney;
   share_url: string | null;
 }
 
@@ -340,6 +376,8 @@ export interface ClientJobSummary {
   missing: number;
   /** Where the version the client sees stands. Null before one is sent. */
   status: QuoteVersionStatus | null;
+  /** What the client owes now, from the stages reached. */
+  due: number;
 }
 
 /** The workshop's page for a project. It never shows money. */

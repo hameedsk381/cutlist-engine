@@ -59,6 +59,9 @@ def _ensure_columns() -> None:
             "workshop_token VARCHAR(64)",
             "workshop_json TEXT",
         ],
+        "client_jobs": [
+            "reached_json TEXT",
+        ],
     }
     with engine.connect() as conn:
         from sqlalchemy import inspect

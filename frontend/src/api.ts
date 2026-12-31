@@ -1,4 +1,4 @@
-import type { AssistantAnswer, BrandProfile, ClientJob, ClientJobData, ClientJobSummary, HomeUnitInput, MaterialOrder, OrderSettings, LinearPlan, PartOverrides, QuoteInput, VendorCheck, VendorCheckSettings, WorkshopLink } from './types';
+import type { AssistantAnswer, BrandProfile, ClientJob, ClientJobData, ClientJobSummary, HomeUnitInput, MaterialOrder, OrderSettings, LinearPlan, PartOverrides, PaymentEntry, QuoteInput, VendorCheck, VendorCheckSettings, WorkshopLink } from './types';
 import axios from 'axios';
 import type {
   ExtractResult, FinalizeResult, ProcessResult, ReviewDecisions,
@@ -426,6 +426,19 @@ export async function sendQuoteVersion(id: number): Promise<ClientJob> {
 
 export async function withdrawQuoteVersion(id: number, version: number): Promise<ClientJob> {
   return (await api.post(`/api/client-jobs/${id}/versions/${version}/withdraw`)).data;
+}
+
+/** Record money received or spent. Nothing is moved. */
+export async function addJobPayment(id: number, entry: Omit<PaymentEntry, 'id'>): Promise<ClientJob> {
+  return (await api.post(`/api/client-jobs/${id}/payments`, entry)).data;
+}
+
+export async function deleteJobPayment(id: number, paymentId: number): Promise<ClientJob> {
+  return (await api.delete(`/api/client-jobs/${id}/payments/${paymentId}`)).data;
+}
+
+export async function setReachedStages(id: number, stages: string[]): Promise<ClientJob> {
+  return (await api.put(`/api/client-jobs/${id}/reached`, { stages })).data;
 }
 
 /** The quote as it is now, or one fixed version of it. */

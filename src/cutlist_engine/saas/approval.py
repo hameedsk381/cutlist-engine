@@ -17,6 +17,7 @@ from typing import Any
 
 from sqlalchemy.orm import Session
 
+from .job_money import stage_amounts
 from .models import ClientJob, QuoteVersion, utcnow
 from .quote_pdf import price_lines
 from .share_page import rupees
@@ -38,8 +39,9 @@ def when(moment: datetime, with_time: bool = True) -> str:
 # Making and comparing versions
 # ---------------------------------------------------------------------------
 
-def snapshot(job: ClientJob, totals: dict[str, Any], brand: dict[str, Any]) -> dict[str, Any]:
-    """Everything the client agrees to, as plain data."""
+def snapshot(job: ClientJob, totals: dict[str, Any], brand: dict[str, Any], found: list[QuoteVersion]) -> dict[str, Any]:
+    """Everything the client agrees to, as plain data. `found` is the job's versions so far."""
+    first = next((v for v in reversed(found) if v.status == "approved"), None)
     priced = price_lines(totals, breakdown=False, tax_percent=float(brand.get("tax_percent") or 0))
     return {
         "name": job.name, "customer": totals["customer"], "note": totals["note"],
@@ -47,13 +49,16 @@ def snapshot(job: ClientJob, totals: dict[str, Any], brand: dict[str, Any]) -> d
         "total": priced["total"], "tax": priced["tax"], "grand": priced["grand"],
         "tax_name": brand.get("tax_name") or "Tax", "tax_percent": float(brand.get("tax_percent") or 0),
         "terms": brand.get("terms") or "", "validity_days": int(brand.get("validity_days") or 15),
+        "payments": stage_amounts(
+            totals["stages"], priced["grand"], json.loads(first.snapshot_json)["grand"] if first else None,
+            first.number if first else None),
     }
 
 
 def as_totals(copy: dict[str, Any]) -> dict[str, Any]:
     """A saved copy in the shape the PDF and the client's page print."""
     return {"pricing": "job", "currency": "INR", "lines": [tuple(line) for line in copy["lines"]],
-            "total": copy["total"], "customer": copy["customer"], "note": copy["note"]}
+            "total": copy["total"], "customer": copy["customer"], "note": copy["note"], "payments": copy.get("payments") or []}
 
 
 def frozen_brand(brand: dict[str, Any], copy: dict[str, Any]) -> dict[str, Any]:
@@ -81,8 +86,9 @@ def difference(before: dict[str, Any], after: dict[str, Any]) -> dict[str, Any]:
             rows.append({"kind": "changed", "room": room, "label": label, "was": old[key][2], "now": amount})
     rows += [{"kind": "removed", "room": room, "label": label, "was": amount, "now": 0}
              for key, (room, label, amount) in old.items() if key not in new]
-    terms = [name for name, keys in (("terms", ("terms",)), ("note", ("note",)), ("tax", ("tax_name", "tax_percent")))
-             if any(before[k] != after[k] for k in keys)]
+    terms = [name for name, keys in (("terms", ("terms",)), ("note", ("note",)), ("tax", ("tax_name", "tax_percent")),
+                                      ("payment stages", ("payments",)))
+             if any(before.get(k) != after.get(k) for k in keys)]
     return {"rows": rows, "was": before["grand"], "now": after["grand"], "by": after["grand"] - before["grand"], "also": terms}
 
 
@@ -213,3 +219,26 @@ def page_parts(version: QuoteVersion, found: list[QuoteVersion], action: str, pr
 </form></details>
 <p class="small">Your name, your decision and the time are saved with this version.</p></div>'''
     return "".join(top), form
+
+
+def money_part(stands: dict[str, Any], entries: list, number: int) -> str:
+    """What the client has paid and owes on the approved version. Never what the designer spent."""
+    e = html.escape
+
+    def exact(amount: float) -> str:
+        text = rupees(int(amount), "INR")
+        return text if amount == int(amount) else f"{text}.{round(amount % 1 * 100):02d}"
+
+    words = {"paid": "Paid", "due": "Due now", "part": "Part paid", "later": "Later"}
+    rows = "".join(
+        f'<tr><td>{e(r["label"])}<br><span class="small">{words[r["state"]]}'
+        f'{f", {exact(r["paid"])} received" if r["paid"] and r["state"] != "paid" else ""}</span></td>'
+        f'<td class="amount">{rupees(r["amount"], "INR")}</td></tr>' for r in stands["stages"])
+    got = "".join(
+        f'<tr><td>{datetime.fromisoformat(p.day).strftime("%d %b %Y")}</td><td class="amount">{exact(p.paise / 100)}</td></tr>'
+        for p in entries if p.direction == "in")
+    due = f'<div class="box warn"><strong>Due now: {exact(stands["due"])}</strong></div>' if stands["due"] else ""
+    return (
+        f'<h2>Your payments (version {number}, approved)</h2>{due}<table><tbody>{rows}'
+        f'<tr class="total"><td>Still to pay</td><td class="amount">{exact(stands["balance"])}</td></tr></tbody></table>'
+        + (f"<h2>Received from you</h2><table><tbody>{got}</tbody></table>" if got else ""))

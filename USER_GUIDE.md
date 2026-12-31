@@ -115,6 +115,20 @@ When a job's quote is ready, press **Send version 1 for approval**. That fixes t
 - **What this proves:** the client's name is what they typed, and anyone with the link could type it. It is a clear dated record, not a verified signature. For a large order, get a signed PDF as well.
 - Turning the link off stops the client from opening or approving anything. Your record of versions stays.
 
+### Payments
+
+**Set the stages with the quote.** Under **Fee, payment stages and note**, say when your client pays, such as 50% advance, 40% when carpentry reaches the site and 10% at handover. They must make 100%. Your client sees the rupee amounts and approves them with the quote. Without stages, the whole amount is one payment.
+
+**Record money as it moves.** Under **Payments** on the job, press **Money received** or **Money spent**. CutList only keeps the record. It does not move money, connect to your bank or check that a payment arrived.
+
+- **Tick a stage when the work reaches it.** Its money is then due. The jobs list shows what each client owes and the total due from everyone.
+- **Your client's link** shows each stage, what is due, what they have paid and what is left. It never shows what you spent.
+- **Approved extras are a line of their own.** An advance that was paid in full stays paid when a later version adds work. If a later version costs less, the reduction comes off the last stages.
+- **What you keep** compares the agreed price before tax with your planned cost, or with what you really spent once that is higher.
+- Money received pays off the stages you have ticked first, then the later ones.
+- An entry can be removed if it was typed by mistake, not edited. Deleting a job deletes its payment records.
+- This is not an accounts book. Give your accountant the real bills and bank statement, and ask them about GST and TDS.
+
 ### Whole home
 
 Plan a kitchen, wardrobes and other units as one job. Finish each unit as its own project first, then press **Whole home** on the projects page, tick the units, say how many of each and what to call them, and press **Plan units together**.
