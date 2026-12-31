@@ -1,4 +1,4 @@
-import type { AssistantAnswer, BrandProfile, ClientJob, ClientJobData, ClientJobSummary, HomeUnitInput, MaterialOrder, OrderSettings, LinearPlan, PartOverrides, PaymentEntry, PurchaseDraft, Purchases, QuoteInput, VendorCheck, VendorCheckSettings, WorkshopLink } from './types';
+import type { AssistantAnswer, BrandProfile, ClientJob, ClientJobData, ClientJobSummary, HomeUnitInput, MaterialOrder, OrderSettings, LinearPlan, PartOverrides, PaymentEntry, PurchaseDraft, Purchases, QuoteInput, SiteItem, SitePhoto, SiteView, VendorCheck, VendorCheckSettings, WorkshopLink } from './types';
 import axios from 'axios';
 import type {
   ExtractResult, FinalizeResult, ProcessResult, ReviewDecisions,
@@ -470,6 +470,46 @@ export async function cancelPurchase(job: number, order: number): Promise<Purcha
 
 export async function deletePurchase(job: number, order: number): Promise<Purchases> {
   return (await api.delete(purchasesUrl(job, order))).data;
+}
+
+const siteUrl = (job: number) => `/api/client-jobs/${job}/site`;
+
+export async function getSite(job: number): Promise<SiteView> {
+  return (await api.get(siteUrl(job))).data;
+}
+
+export async function addSiteItem(job: number, item: Omit<SiteItem, 'id' | 'done_on' | 'late'>): Promise<SiteView> {
+  return (await api.post(`${siteUrl(job)}/items`, item)).data;
+}
+
+export async function saveSiteItem(job: number, id: number, item: SiteItem): Promise<SiteView> {
+  return (await api.put(`${siteUrl(job)}/items/${id}`, item)).data;
+}
+
+export async function deleteSiteItem(job: number, id: number): Promise<SiteView> {
+  return (await api.delete(`${siteUrl(job)}/items/${id}`)).data;
+}
+
+export async function uploadSitePhoto(job: number, file: File, details: { room: string; shared: boolean }): Promise<SiteView> {
+  const fd = new FormData();
+  fd.append('file', file);
+  fd.append('room', details.room);
+  fd.append('shared', String(details.shared));
+  return (await api.post(`${siteUrl(job)}/photos`, fd)).data;
+}
+
+export async function saveSitePhoto(job: number, id: number, patch: Partial<SitePhoto>): Promise<SiteView> {
+  return (await api.put(`${siteUrl(job)}/photos/${id}`, patch)).data;
+}
+
+export async function deleteSitePhoto(job: number, id: number): Promise<SiteView> {
+  return (await api.delete(`${siteUrl(job)}/photos/${id}`)).data;
+}
+
+/** An address for the photo in this browser's memory. Release it with URL.revokeObjectURL. */
+export async function sitePhotoUrl(job: number, id: number, size: 'small' | 'full'): Promise<string> {
+  const r = await api.get(`${siteUrl(job)}/photos/${id}`, { params: { size }, responseType: 'blob' });
+  return URL.createObjectURL(r.data as Blob);
 }
 
 /** The quote as it is now, or one fixed version of it. */

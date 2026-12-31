@@ -111,6 +111,12 @@ class ClientJob(Base):
     purchases: Mapped[list["Purchase"]] = relationship(
         back_populates="job", cascade="all, delete-orphan"
     )
+    site_items: Mapped[list["SiteItem"]] = relationship(
+        back_populates="job", cascade="all, delete-orphan"
+    )
+    site_photos: Mapped[list["SitePhoto"]] = relationship(
+        back_populates="job", cascade="all, delete-orphan"
+    )
 
 
 class QuoteVersion(Base):
@@ -177,6 +183,44 @@ class Purchase(Base):
     ordered_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
 
     job: Mapped[ClientJob] = relationship(back_populates="purchases")
+
+
+class SiteItem(Base):
+    """A task or a snag on site."""
+    __tablename__ = "site_items"
+
+    id: Mapped[int] = mapped_column(primary_key=True)
+    job_id: Mapped[int] = mapped_column(ForeignKey("client_jobs.id"), index=True)
+    kind: Mapped[str] = mapped_column(String(8), default="task")
+    """task | snag"""
+    title: Mapped[str] = mapped_column(String(200))
+    room: Mapped[str] = mapped_column(String(80), default="")
+    who: Mapped[str] = mapped_column(String(80), default="")
+    due: Mapped[str] = mapped_column(String(10), default="")
+    done: Mapped[bool] = mapped_column(Boolean, default=False)
+    done_on: Mapped[str | None] = mapped_column(String(10), nullable=True)
+    shared: Mapped[bool] = mapped_column(Boolean, default=False)
+    """Whether the client can see it."""
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=utcnow)
+
+    job: Mapped[ClientJob] = relationship(back_populates="site_items")
+
+
+class SitePhoto(Base):
+    """A site photo. The files are named after its id (see site.py)."""
+    __tablename__ = "site_photos"
+
+    id: Mapped[int] = mapped_column(primary_key=True)
+    job_id: Mapped[int] = mapped_column(ForeignKey("client_jobs.id"), index=True)
+    caption: Mapped[str] = mapped_column(String(200), default="")
+    room: Mapped[str] = mapped_column(String(80), default="")
+    day: Mapped[str] = mapped_column(String(10))
+    shared: Mapped[bool] = mapped_column(Boolean, default=False)
+    """Whether the client can see it."""
+    bytes: Mapped[int] = mapped_column(Integer, default=0)
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=utcnow)
+
+    job: Mapped[ClientJob] = relationship(back_populates="site_photos")
 
 
 class ApiKey(Base):

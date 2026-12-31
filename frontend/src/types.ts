@@ -347,6 +347,37 @@ export interface Purchases {
   vendors: { name: string; phone: string }[];
 }
 
+export interface SiteItem {
+  id: number;
+  kind: 'task' | 'snag';
+  title: string;
+  room: string;
+  who: string;
+  /** YYYY-MM-DD, or empty. */
+  due: string;
+  done: boolean;
+  done_on: string | null;
+  /** Whether the client can see it. */
+  shared: boolean;
+  late: boolean;
+}
+
+export interface SitePhoto {
+  id: number;
+  caption: string;
+  room: string;
+  day: string;
+  /** Whether the client can see it. */
+  shared: boolean;
+}
+
+export interface SiteView {
+  items: SiteItem[];
+  photos: SitePhoto[];
+  used_mb: number;
+  limit_mb: number;
+}
+
 export interface JobMoney {
   /** With tax, from the approved version. Null before one is approved. */
   agreed: number | null;

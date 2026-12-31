@@ -36,6 +36,9 @@ form input, form textarea { width:100%; font:inherit; padding:12px; border:1.5px
 button { font:inherit; font-weight:700; padding:13px 18px; border-radius:10px; border:1.5px solid #1c2430; background:#fff; color:#1c2430; margin-top:12px; cursor:pointer; }
 button.go { width:100%; background:#14532d; border-color:#14532d; color:#fff; font-size:17px; }
 summary { cursor:pointer; font-weight:600; margin-top:18px; padding:6px 0; }
+a { color:#14532d; } a.button { display:inline-block; border:1.5px solid #14532d; border-radius:10px; padding:11px 16px; font-weight:700; text-decoration:none; margin-top:10px; }
+.photos { display:grid; grid-template-columns:repeat(auto-fill,minmax(140px,1fr)); gap:10px; }
+.photos a { text-decoration:none; } .photos img { width:100%; aspect-ratio:4/3; object-fit:cover; border-radius:10px; display:block; background:#eae7df; }
 @media print { .noprint { display:none; } body { background:#fff; } .page { padding:0; max-width:none; } .paper { border:0; } }
 """
 
@@ -51,6 +54,13 @@ def _document(title: str, body: str, accent: str = "#0f766e") -> str:
 
 def render_missing() -> str:
     return _document("Link not available", "<h1>This link is not available</h1><p>Please ask your designer for a new one.</p>")
+
+
+def render_progress_page(name: str, brand: dict[str, Any], logo_png: bytes | None, body: str, back: str) -> str:
+    """The client's view of the site. `body` is ready-made html of what the designer shared (see site_routes.py)."""
+    e = html.escape
+    return _document(name, f'{_studio(brand, logo_png)}<p class="small for">Work on site</p><h1>{e(name)}</h1>'
+                           f'<p class="noprint"><a href="{e(back)}">Back to the quote</a></p>{body}', brand.get("accent") or "#0f766e")
 
 
 def rupees(value: float, currency: str) -> str:

@@ -156,7 +156,7 @@ Three things hold state. Back up the first two daily and test a restore.
 | What | Volume | Contains |
 |---|---|---|
 | Database | `cutlist-db` (Postgres) | accounts, projects, plans, offcuts |
-| Files | `cutlist-storage` | uploaded models and every generated file |
+| Files | `cutlist-storage` | uploaded models, every generated file, studio logos and site photos |
 | Sessions | `cutlist-sessions` | short-lived review sessions (optional) |
 
 ```bash

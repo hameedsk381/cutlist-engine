@@ -147,6 +147,19 @@ Open **Purchases** on a client job to see everything its carpentry needs: boards
 - If you rename a board or change a design after ordering, a warning lists what you ordered that the plan no longer asks for.
 - Material for other work, such as paint or tiles, is not in the list. Add it by hand.
 
+### On site: tasks, snags and photos
+
+Open **On site** on a client job to keep track of the work.
+
+- **Tasks and snags** have a room, a person and a date. Late ones turn red. Tick one when it is done.
+- **Copy the list for your team** makes a message of everything still to do, grouped by person, to paste into a chat.
+- **Photos** can be added several at a time. Set the room first and it applies to all of them.
+- **Everything is private until you press the eye** beside it. Then your client sees it through **See the work on site** on their link: tasks being done and done, and photos by date. They never see who does the work. Press the eye again to take it back.
+- **Location is removed.** Phone photos carry the place they were taken. CutList saves a new, smaller copy without it and does not keep the original, so keep your own if you need full size.
+- Photos can be JPEG, PNG or WebP, up to 20 MB each. If an iPhone photo is refused, set Camera, Formats to Most Compatible.
+- Each account has a limit on photo space, shown under **Add photos**. Deleting a photo, a job or your account deletes its files.
+- Ask before you photograph people, and before you show a client's home to anyone else.
+
 ### Whole home
 
 Plan a kitchen, wardrobes and other units as one job. Finish each unit as its own project first, then press **Whole home** on the projects page, tick the units, say how many of each and what to call them, and press **Plan units together**.

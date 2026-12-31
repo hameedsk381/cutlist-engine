@@ -34,6 +34,7 @@ from .security import (
     verify_password,
 )
 from .share_page import render_missing, render_share_page
+from .site import delete_job_files
 from .storage import ALLOWED_SUFFIXES, artifacts_dir, project_dir, safe_resolve, save_model
 
 router = APIRouter()
@@ -140,6 +141,8 @@ def delete_account(
         raise HTTPException(403, "That password is not right")
     for project in list(user.projects):
         _delete_project_files(project.id)
+    for job in list(user.client_jobs):
+        delete_job_files(job.id)
     db.query(OffcutStock).filter(OffcutStock.user_id == user.id).delete(synchronize_session=False)
     db.delete(user)
     db.commit()

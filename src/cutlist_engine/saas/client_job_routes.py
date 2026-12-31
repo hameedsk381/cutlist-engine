@@ -10,7 +10,7 @@ from fastapi import APIRouter, BackgroundTasks, Depends, Form, HTTPException
 from fastapi.responses import HTMLResponse, RedirectResponse, Response
 from sqlalchemy.orm import Session
 
-from . import approval, emailer, job_money
+from . import approval, emailer, job_money, site
 from .brand import load_brand, logo_path
 from .client_job import client_totals, load_projects, normalise_job, price_job
 from .models import ClientJob, JobPayment, Purchase, QuoteVersion, User
@@ -120,6 +120,7 @@ def delete_job(job_id: int, user: User = Depends(get_current_user), db: Session 
     """Delete the job and its client link. The cutting projects in it are kept."""
     db.delete(_owned(job_id, user, db))
     db.commit()
+    site.delete_job_files(job_id)
     return {"deleted": True}
 
 
@@ -293,6 +294,11 @@ def _client_page(job: ClientJob, db: Session, problem: str = "", status_code: in
         page["totals"] = totals = client_totals(*_priced(job, db))
         if totals:
             totals["payments"] = approval.snapshot(job, totals, brand, found)["payments"]
+    tasks, photos = site.shared_counts(job, db)
+    if tasks or photos:
+        words = [f"{n} {word}{'s' if n != 1 else ''}" for n, word in ((tasks, "update"), (photos, "photo")) if n]
+        page["above"] = (f'<p class="noprint"><a class="button" href="/quote/{job.share_token}/progress">'
+                         f'See the work on site ({", ".join(words)})</a></p>') + page.get("above", "")
     return HTMLResponse(render_share_page(**page), status_code=status_code, headers=_PRIVATE)
 
 

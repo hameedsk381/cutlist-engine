@@ -563,6 +563,23 @@ table.cut .qty { font-weight: 800; font-size: 17px; }
 .deliver-row { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 8px; align-items: center; min-height: 40px; border-bottom: 1px solid var(--border); padding: 4px 0; }
 .deliver-box { display: flex; align-items: center; gap: 6px; white-space: nowrap; }
 .deliver-box .input { width: 72px; min-height: 44px; padding: 6px 8px; }
+.site-row { display: grid; grid-template-columns: 24px minmax(0, 1fr) 44px 40px; gap: 6px; align-items: center; min-height: 48px; border-bottom: 1px solid var(--border); }
+.site-row .btn { padding: 0; min-width: 40px; }
+.photo-pick { align-self: flex-start; position: relative; cursor: pointer; }
+.photo-pick input { position: absolute; inset: 0; opacity: 0; cursor: pointer; }
+.photo-pick:focus-within { outline: 3px solid var(--primary); outline-offset: 2px; }
+.photo-pick.is-busy { opacity: .5; pointer-events: none; }
+.photo-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(130px, 1fr)); gap: 10px; }
+.photo-grid figure { margin: 0; min-width: 0; }
+.photo-grid figcaption { display: flex; justify-content: space-between; align-items: center; gap: 4px; }
+.photo-grid figcaption span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.photo-grid figcaption .btn { padding: 0; min-width: 40px; }
+.photo-open { padding: 0; border: 0; background: none; width: 100%; cursor: pointer; display: block; }
+.photo-open img, .photo-blank { width: 100%; aspect-ratio: 4 / 3; object-fit: cover; border-radius: 10px; display: block; background: var(--surface-2); }
+.photo-blank { display: grid; place-items: center; }
+.photo-view { position: fixed; inset: 0; z-index: 70; background: rgb(0 0 0 / .7); display: grid; place-items: center; padding: 12px; overflow: auto; }
+.photo-sheet { background: var(--surface); border-radius: 14px; padding: 14px; width: min(100%, 900px); display: grid; gap: 12px; }
+.photo-sheet img { width: 100%; max-height: 62vh; object-fit: contain; border-radius: 8px; background: var(--surface-2); }
 .quote-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 12px; }
 .quote-grid .input-row .input { max-width: none; }
 table.quote-lines tbody tr { cursor: default; }
