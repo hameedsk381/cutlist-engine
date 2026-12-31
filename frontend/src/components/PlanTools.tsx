@@ -170,17 +170,25 @@ const EMPTY: QuoteInput = { labour: 0, hardware: 0, other: 0, edge_band_rate: 0,
 const sqft = (a: FrontArea) => Math.round((a.width * a.height) / (304.8 * 304.8) * 100) / 100;
 
 /** The unit's face, guessed from the model: depth is taken to be its smallest side. */
-function measuredFront(result: ProcessResult): FrontArea | null {
-  if (!result.model_size) return null;
-  const [x, y, z] = result.model_size.map(Math.round);
+function measuredFront(size: [number, number, number] | null | undefined, name = ''): FrontArea | null {
+  if (!size) return null;
+  const [x, y, z] = size.map(Math.round);
   const depth = Math.min(x, y, z);
   // Width runs along x in models drawn facing front, whichever way is up.
   const [width, height] = depth === x ? [y, z] : [x, depth === y ? z : y];
-  return width > 0 && height > 0 ? { name: '', width, height, rate: 0 } : null;
+  return width > 0 && height > 0 ? { name, width, height, rate: 0 } : null;
+}
+
+/** One front for a single unit; in a whole home, one for each unit, or none if any could not be measured. */
+function measuredFronts(result: ProcessResult): FrontArea[] {
+  if (!result.home) return [measuredFront(result.model_size)].filter((f): f is FrontArea => !!f);
+  const fronts = result.home.units.flatMap(u => Array.from({ length: u.quantity }, (_, i) =>
+    measuredFront(u.model_size, u.quantity > 1 ? `${u.name} ${i + 1}` : u.name)));
+  return fronts.length <= 50 && fronts.every(f => f) ? (fronts as FrontArea[]) : [];
 }
 
 export function QuoteCard({ result, saved, totals, boardPrices = [], onSave, busy, projectId, projectName = 'quote' }: QuoteProps) {
-  const measured = useMemo(() => measuredFront(result), [result]);
+  const measured = useMemo(() => measuredFronts(result), [result]);
   const [quote, setQuote] = useState<QuoteInput>({ ...EMPTY, ...saved });
   const [prices, setPrices] = useState<Record<string, string>>(() => Object.fromEntries(boardPrices.map(b => [b.key, b.priced ? String(b.price) : ''])));
   const [withParts, setWithParts] = useState(false);
@@ -224,14 +232,14 @@ export function QuoteCard({ result, saved, totals, boardPrices = [], onSave, bus
   const total = byArea ? areaTotal : subtotal * (1 + quote.margin_percent / 100);
   const margin = total - subtotal;
   // Costs per sq ft of front: from the areas typed in, or the measured front while there are none.
-  const frontSqft = (areas.length ? areas : measured ? [measured] : []).reduce((sum, a) => sum + sqft(a), 0);
+  const frontSqft = (areas.length ? areas : measured).reduce((sum, a) => sum + sqft(a), 0);
   const areasReady = areas.length > 0 && areas.every(a => a.width > 0 && a.height > 0 && a.rate > 0);
   const num = (v: string) => { const n = parseFloat(v); return Number.isFinite(n) && n >= 0 ? n : 0; };
   const set = (patch: Partial<QuoteInput>) => setQuote(q => ({ ...q, ...patch }));
   const setArea = (index: number, patch: Partial<FrontArea>) =>
     set({ areas: areas.map((a, i) => (i === index ? { ...a, ...patch } : a)) });
   const priceBy = (pricing: 'cost' | 'area') =>
-    set({ pricing, areas: pricing === 'area' && !areas.length ? [measured || { name: '', width: 0, height: 0, rate: 0 }] : areas });
+    set({ pricing, areas: pricing === 'area' && !areas.length ? (measured.length ? measured : [{ name: '', width: 0, height: 0, rate: 0 }]) : areas });
   // Half-filled rows are fine while the price comes from costs; they are just not kept.
   const toSave = (): QuoteInput => (byArea ? quote : { ...quote, areas: areas.filter(a => a.width > 0 && a.height > 0) });
 

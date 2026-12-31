@@ -17,6 +17,7 @@ from ..parsers import load_model
 from ..pipeline import ProcessConfig
 from . import emailer
 from .models import ApiKey, Job, OffcutStock, Project, User
+from .home import change_units, home_status, load_units, new_home_config, normalise_units
 from .prices import board_prices, normalise_prices, reprice, reprice_report, update_config
 from .queue import enqueue
 from .quote import normalise_quote, quote_totals
@@ -401,13 +402,16 @@ def _project_payload(project: Project, db: Session, include_result: bool = False
         "created_at": project.created_at.isoformat() if project.created_at else None,
         "job": _job_payload(job) if job else None,
     }
+    config = json.loads(project.config_json or "{}")
+    payload["is_home"] = "home" in config
     if include_result:
-        config = json.loads(project.config_json or "{}")
         payload["settings"] = {"overrides": config.get("overrides") or {}, "quote": config.get("quote")}
         if job is not None and job.status == "done" and job.result_json:
             payload["result"] = json.loads(job.result_json)
             payload["quote_totals"] = quote_totals(payload["result"], config.get("quote"))
             payload["board_prices"] = board_prices(payload["result"], config)
+        if payload["is_home"]:
+            payload["home"] = home_status(config, payload.get("result"), project.user_id, db)
     return payload
 
 
@@ -453,18 +457,8 @@ def _last_sheet_prices(user: User, sheet_width: float, sheet_height: float, curr
     return {}
 
 
-def _create_project_from_content(
-    filename: str, content: bytes, name: str,
-    sheet_width: float, sheet_height: float, thickness: float, kerf: float,
-    min_part_length: float, min_part_width: float, min_confidence: float,
-    sheet_cost: float, currency: str, use_offcuts: bool,
-    user: User, db: Session,
-) -> dict:
-    """Validate a model file, store it as a new project and queue its job."""
-    _validate_config(sheet_width, sheet_height, thickness, kerf,
-                     min_part_length, min_part_width, min_confidence, sheet_cost)
-
-    # Free-plan monthly quota (Razorpay plans lift this in M2).
+def _check_quota(user: User, db: Session) -> None:
+    """Free-plan monthly quota (Razorpay plans lift this in M2)."""
     # Calendar month start computed in Python — portable across dialects.
     from datetime import datetime, timezone
 
@@ -479,6 +473,20 @@ def _create_project_from_content(
     )
     if used >= MONTHLY_JOB_LIMIT:
         raise HTTPException(402, f"Monthly limit of {MONTHLY_JOB_LIMIT} jobs reached — upgrade to continue")
+
+
+def _create_project_from_content(
+    filename: str, content: bytes, name: str,
+    sheet_width: float, sheet_height: float, thickness: float, kerf: float,
+    min_part_length: float, min_part_width: float, min_confidence: float,
+    sheet_cost: float, currency: str, use_offcuts: bool,
+    user: User, db: Session,
+) -> dict:
+    """Validate a model file, store it as a new project and queue its job."""
+    _validate_config(sheet_width, sheet_height, thickness, kerf,
+                     min_part_length, min_part_width, min_confidence, sheet_cost)
+
+    _check_quota(user, db)
 
     if len(content) > MAX_UPLOAD_MB * 1024 * 1024:
         raise HTTPException(413, f"File is larger than {MAX_UPLOAD_MB:.0f} MB")
@@ -629,6 +637,56 @@ def create_project_from_description(
     return created
 
 
+@router.post("/api/projects/home", status_code=201)
+def create_home(payload: dict, user: User = Depends(get_current_user), db: Session = Depends(get_db)):
+    """Plan several finished projects together as one job."""
+    _check_quota(user, db)
+    try:
+        units = load_units(normalise_units(payload.get("units")), user.id, db)
+    except ValueError as exc:
+        raise HTTPException(422, str(exc)) from exc
+    project = Project(
+        user_id=user.id, name=str(payload.get("name") or "").strip()[:255] or "Whole home",
+        original_filename=_home_label(units), config_json=json.dumps(new_home_config(units)),
+    )
+    db.add(project)
+    db.commit()
+    db.refresh(project)
+    job = enqueue(project.id)
+    return {"project": _project_payload(project, db), "job_id": job.id}
+
+
+@router.put("/api/projects/{project_id}/home")
+def update_home(
+    project_id: int, payload: dict, user: User = Depends(get_current_user), db: Session = Depends(get_db),
+):
+    """Change which units a home has, and plan it again."""
+    project = _owned_project(project_id, user, db)
+    config = json.loads(project.config_json or "{}")
+    if "home" not in config:
+        raise HTTPException(409, "This project is not a whole home.")
+    try:
+        units = load_units(normalise_units(payload.get("units")), user.id, db)
+    except ValueError as exc:
+        raise HTTPException(422, str(exc)) from exc
+    change_units(config, units)
+    project.config_json = json.dumps(config)
+    project.original_filename = _home_label(units)
+    db.commit()
+    return {"job_id": enqueue(project.id).id}
+
+
+def _check_home_units(config: dict, project: Project, db: Session) -> None:
+    """Refuse a run that is bound to fail: a failed run would hide the home's finished plan."""
+    if "home" in config:
+        load_units(config["home"]["units"], project.user_id, db)
+
+
+def _home_label(units: list[dict]) -> str:
+    count = sum(unit["quantity"] for unit in units)
+    return f"Whole home, {count} unit{'s' if count != 1 else ''}"
+
+
 @router.get("/api/projects")
 def list_projects(user: User = Depends(get_current_user), db: Session = Depends(get_db)):
     projects = (
@@ -698,6 +756,7 @@ def update_project_settings(
         if "overrides" in payload:
             overrides = _clean_overrides(payload["overrides"])
             if overrides != (config.get("overrides") or {}):
+                _check_home_units(config, project, db)
                 config["overrides"] = overrides
                 rerun = True
         if "quote" in payload:
@@ -754,6 +813,10 @@ def delete_project(project_id: int, user: User = Depends(get_current_user), db: 
 @router.post("/api/projects/{project_id}/jobs", status_code=201)
 def rerun_project(project_id: int, user: User = Depends(get_current_user), db: Session = Depends(get_db)):
     project = _owned_project(project_id, user, db)
+    try:
+        _check_home_units(json.loads(project.config_json or "{}"), project, db)
+    except ValueError as exc:
+        raise HTTPException(422, str(exc)) from exc
     job = enqueue(project.id)
     return {"job_id": job.id}
 

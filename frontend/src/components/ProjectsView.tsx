@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { getLanguage, t, tf } from '../i18n';
 import {
-  ChevronLeft, Check, Clock, Copy, FileText, FolderOpen, KeyRound,
+  ChevronLeft, Check, Clock, Copy, FileText, House, FolderOpen, KeyRound,
   LoaderCircle, LogOut, MailWarning, PackagePlus, Plus, RotateCcw, Share2, Sparkles, Trash2, TriangleAlert, Ruler,
 } from 'lucide-react';
 import UploadView from './UploadView';
@@ -12,13 +12,14 @@ import ChatDrawer from './ChatDrawer';
 import { EdgeBandingCard, QuoteCard } from './PlanTools';
 import { OrderCard } from './OrderCard';
 import { VendorCheckCard } from './VendorCheckCard';
+import { HomeCard, HomeForm } from './HomeUnits';
 import BrandCard from './BrandCard';
 import {
-  aiAvailable, artifactDownloadUrl, askAssistant, createApiKey, createProject, createProjectFromDescription, deleteAccount, deleteOffcut, deleteProject, updateProjectSettings, friendlyError, getProject,
+  aiAvailable, artifactDownloadUrl, askAssistant, createApiKey, createHome, updateHome, createProject, createProjectFromDescription, deleteAccount, deleteOffcut, deleteProject, updateProjectSettings, friendlyError, getProject,
   listApiKeys, listOffcuts, listProjects, rerunProject, resendVerification, revokeApiKey,
   saveProjectOffcuts, shareProject,
 } from '../api';
-import type { BoardPrice,
+import type { BoardPrice, HomeInfo, HomeUnitInput,
   FinalizeResult, ProcessConfig, ProcessResult, SaaSApiKey, SaaSApiKeyCreated,
   SaaSJob, SaaSOffcutList, SaaSProject, SaaSUser, PartOverrides, QuoteInput, QuoteTotals, AssistantProposal,
 } from '../types';
@@ -28,7 +29,7 @@ interface Props {
   onSignOut: () => void;
 }
 
-type Stage = 'list' | 'new' | 'job' | 'dashboard' | 'linear';
+type Stage = 'list' | 'new' | 'home' | 'job' | 'dashboard' | 'linear';
 
 const POLL_MS = 2500;
 const ASSISTANT_SUGGESTIONS = [
@@ -58,6 +59,7 @@ export default function ProjectsView({ user, onSignOut }: Props) {
   const [savedOverrides, setSavedOverrides] = useState<PartOverrides>({});
   const [quoteTotals, setQuoteTotals] = useState<QuoteTotals | null>(null);
   const [boardPrices, setBoardPrices] = useState<BoardPrice[]>([]);
+  const [home, setHome] = useState<HomeInfo | null>(null);
   const [loaded, setLoaded] = useState(false);
   const pollRef = useRef<number | null>(null);
 
@@ -121,6 +123,7 @@ export default function ProjectsView({ user, onSignOut }: Props) {
       setSavedOverrides(detail.settings?.overrides ?? {});
       setQuoteTotals(detail.quote_totals ?? null);
       setBoardPrices(detail.board_prices ?? []);
+      setHome(detail.home ?? null);
       setFinalized({
         gated: !!job?.gated,
         artifacts: (job?.artifacts ?? []).map((a) => ({
@@ -174,6 +177,27 @@ export default function ProjectsView({ user, onSignOut }: Props) {
       } catch (err) {
         setError(friendlyError(err, 'We could not process that file. Try again.'));
         setStage('list');
+      } finally {
+        setBusy(null);
+      }
+    })();
+  };
+
+  const handleHome = (homeId: number | null, name: string, units: HomeUnitInput[]) => {
+    setBusy(t('Planning the units together…'));
+    setError(null);
+    setDesignNotes([]);
+    void (async () => {
+      try {
+        const project = homeId === null ? await createHome(name, units) : { id: homeId, name: active?.name ?? '' };
+        if (homeId !== null) await updateHome(homeId, units);
+        setActive({ id: project.id, name: project.name });
+        setResult(null);
+        setFinalized(null);
+        setStage('job');
+        startPolling(project.id);
+      } catch (err) {
+        setError(friendlyError(err, 'Could not plan these units together. Try again.'));
       } finally {
         setBusy(null);
       }
@@ -464,6 +488,7 @@ export default function ProjectsView({ user, onSignOut }: Props) {
           boardsPriced={boardPrices.length > 0 && boardPrices.every(b => b.priced)}
           tools={finalized?.gated ? undefined : (
             <>
+              {home && <HomeCard home={home} projects={projects} busy={!!busy} onChange={units => handleHome(active.id, '', units)} />}
               <EdgeBandingCard key={`band-${active.id}`} result={result} saved={savedOverrides} onApply={handleApplyBanding} busy={!!busy} />
               <OrderCard key={`order-${active.id}`} projectId={active.id} projectName={active.name} result={result} onSaved={() => setOrderVersion(v => v + 1)} />
               <VendorCheckCard key={`vendor-${active.id}`} projectId={active.id} result={result} orderVersion={orderVersion} />
@@ -495,6 +520,21 @@ export default function ProjectsView({ user, onSignOut }: Props) {
     );
   }
 
+  if (stage === 'home') {
+    return (
+      <main className="page page-narrow">
+        <button type="button" className="btn btn-ghost" onClick={backToList}>
+          <ChevronLeft size={20} /> {t('Your projects')}
+        </button>
+        <section className="card">
+          <h1>{t('Whole home')}</h1>
+          {error && <div className="notice notice-danger" role="alert"><TriangleAlert size={20} /> {error}</div>}
+          <HomeForm projects={projects} busy={!!busy} onSubmit={(name, units) => handleHome(null, name, units)} onCancel={backToList} />
+        </section>
+      </main>
+    );
+  }
+
   if (stage === 'linear') return <LinearView onBack={backToList} />;
 
   // ---- list ----
@@ -513,6 +553,11 @@ export default function ProjectsView({ user, onSignOut }: Props) {
         <button type="button" className="btn" onClick={() => setStage('linear')}>
           <Ruler size={18} /> {t('Cut lengths')}
         </button>
+        {projects.some(p => !p.is_home && p.job?.status === 'done') && (
+          <button type="button" className="btn" onClick={() => { setError(null); setStage('home'); }}>
+            <House size={18} /> {t('Whole home')}
+          </button>
+        )}
         <button type="button" className="btn btn-primary" onClick={startNewProject}>
           <Plus size={18} /> {t('New project')}
         </button>
@@ -563,7 +608,7 @@ export default function ProjectsView({ user, onSignOut }: Props) {
                 <div>
                   <strong>{p.name}</strong>
                   <p className="muted small">
-                    <FileText size={13} /> {p.original_filename}
+                    {p.is_home ? <House size={13} /> : <FileText size={13} />} {p.original_filename}
                     {p.created_at && (
                       <><Clock size={13} /> {new Date(p.created_at).toLocaleDateString()}</>
                     )}

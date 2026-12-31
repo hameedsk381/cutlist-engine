@@ -101,6 +101,24 @@ def process_triangles(triangles: list[Triangle], config: ProcessConfig) -> Proce
     # Apply per-part overrides (grain, priority, edge-band, material, label).
     boards = [_apply_overrides(b, config) for b in boards]
 
+    return plan_boards(
+        boards, extraction.report, config,
+        discarded_slivers=discarded_slivers, discarded_low_conf=discarded_low_conf, triangles=triangles,
+    )
+
+
+def plan_boards(
+    boards: list[Board],
+    extraction_report: ExtractionReport,
+    config: ProcessConfig,
+    *,
+    discarded_slivers: int = 0,
+    discarded_low_conf: int = 0,
+    triangles: Iterable[Triangle] = (),
+) -> ProcessResult:
+    """Everything after the parts are known: materials, tape, sheets and reports.
+
+    `boards` are at their finished size with overrides already applied."""
     # Parts whose thickness differs from the default stock cannot be cut from
     # the default sheets; give them a material (and so sheets) of their own.
     boards = [_route_by_thickness(b, config) for b in boards]
@@ -196,7 +214,7 @@ def process_triangles(triangles: list[Triangle], config: ProcessConfig) -> Proce
     material_summary = _aggregate_summary(per_material, config.currency)
 
     model_fix_report = _build_model_fix_report(
-        extraction.report,
+        extraction_report,
         config.min_confidence,
         discarded_slivers=discarded_slivers,
         discarded_low_confidence=discarded_low_conf,
@@ -216,7 +234,7 @@ def process_triangles(triangles: list[Triangle], config: ProcessConfig) -> Proce
         boards=boards,
         cutlist=cutlist,
         sheets=all_sheets,
-        extraction_report=extraction.report,
+        extraction_report=extraction_report,
         material_summary=material_summary,
         waste_optimization_report=waste_optimization_report,
         model_fix_report=model_fix_report,

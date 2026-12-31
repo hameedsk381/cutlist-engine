@@ -144,7 +144,7 @@ def test_the_csv_opens_safely_in_a_spreadsheet():
 
 
 @pytest.mark.parametrize("bad", [
-    [], {"laminate": {"a": "C"}}, {"laminate": []}, {"spare": {"board:default": -1}}, {"spare": {"board:default": 1.5}},
+    [], {"laminate": {"a": "a"}}, {"laminate": {"a": "ABC"}}, {"laminate": {"a": 1}}, {"laminate": []}, {"spare": {"board:default": -1}}, {"spare": {"board:default": 1.5}},
     {"spare": {"board:default": "nan"}}, {"spare": {"board:default": "inf"}},
     {"hardware": "x"}, {"hardware": [1]}, {"hardware": [{"item": "a", "quantity": "x"}]},
 ])
@@ -172,7 +172,7 @@ def test_order_over_the_api_survives_a_rerun_and_stays_private(client, monkeypat
     saved = client.put(url, json={"laminate": choices, "names": {"laminate:A": "Walnut 1 mm"}}, headers=headers)
     assert saved.status_code == 200, saved.text
     assert [r["name"] for r in saved.json()["laminates"]] == ["Walnut 1 mm", "Inner laminate"]
-    assert client.put(url, json={"laminate": {"a": "Z"}}, headers=headers).status_code == 422
+    assert client.put(url, json={"laminate": {"a": "?"}}, headers=headers).status_code == 422
 
     # Saved choices must not leak into the engine's settings and break the next run.
     rerun = client.post(f"/api/projects/{project['id']}/jobs", headers=headers).json()

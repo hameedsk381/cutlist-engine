@@ -537,6 +537,10 @@ table.cut .qty { font-weight: 800; font-size: 17px; }
 .area-row > .btn { padding: 0; min-width: 44px; }
 .area-numbers { grid-column: 1 / -1; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; align-items: end; }
 .area-sum { grid-column: 1 / -1; }
+.home-unit { border: 1.5px solid var(--border); border-radius: 10px; padding: 8px 12px; }
+.home-unit-fields { display: grid; grid-template-columns: minmax(0, 1fr) 84px; gap: 8px; padding-bottom: 6px; }
+.home-list { list-style: none; margin: 0; padding: 0; }
+.home-list li { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 4px 12px; padding: 8px 0; border-bottom: 1px solid var(--border); }
 .quote-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 12px; }
 .quote-grid .input-row .input { max-width: none; }
 table.quote-lines tbody tr { cursor: default; }

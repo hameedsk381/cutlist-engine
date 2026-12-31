@@ -21,8 +21,9 @@ from ..furniture import hinges_for_height
 from ..models import Board
 from ..nesting import optimize_cutting_layout
 
-LAMINATE_CHOICES = ("A", "AA", "AB", "B", "BB")
-"""One letter per laminated face: A is the main laminate, B the inner one."""
+LAMINATE_KINDS = "ABCDEFGHIJKLMNOPQRSTUVWXYZ"
+"""One letter per laminated face: A is the main laminate, B the inner one. A whole home, where
+each room can have its own, goes on from C."""
 LAMINATE_SHEET = (2440.0, 1220.0)
 LAMINATE_TRIM = 5.0
 """mm of laminate left over on every edge of a panel, trimmed flush after gluing."""
@@ -70,7 +71,7 @@ def normalise_order(raw: Any) -> dict[str, Any]:
     for board_id, choice in _mapping(raw, "laminate").items():
         if choice in ("", None):
             continue
-        if choice not in LAMINATE_CHOICES:
+        if not isinstance(choice, str) or not re.fullmatch("[A-Z]{1,2}", choice):
             raise ValueError("That laminate choice is not valid.")
         laminate[str(board_id)[:200]] = choice
 
@@ -194,8 +195,8 @@ def _laminate_to_buy(summary: dict, settings: dict) -> tuple[list[dict[str, Any]
         spare = settings["spare"].get(key, 0)
         rows.append({
             "key": key,
-            "name": settings["names"].get(key) or _LAMINATE_NAMES[kind],
-            "default_name": _LAMINATE_NAMES[kind],
+            "name": settings["names"].get(key) or _LAMINATE_NAMES.get(kind, f"Laminate {kind}"),
+            "default_name": _LAMINATE_NAMES.get(kind, f"Laminate {kind}"),
             "size": _size_label(sheet_w, sheet_h),
             "planned": len(layout.sheets),
             "spare": spare,
@@ -232,8 +233,12 @@ def suggested_hardware(summary: dict) -> list[dict[str, Any]]:
     """Hinges and drawer channels read off part names. A starting point, never a final count."""
     hinges = 0
     sides: Counter = Counter()
+    in_home = bool(summary.get("home"))
     for board in summary.get("boards") or []:
-        words = set((board.get("label") or "").lower().replace("_", " ").replace("-", " ").split())
+        label = board.get("label") or ""
+        if in_home:  # "Drawer unit: Left side" is a left side, not a drawer side
+            label = label.split(": ", 1)[-1]
+        words = set(label.lower().replace("_", " ").replace("-", " ").split())
         longest = max(
             board.get("finished_length") or board["length"], board.get("finished_width") or board["width"]
         )

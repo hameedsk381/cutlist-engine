@@ -12,6 +12,8 @@ import time
 from dataclasses import replace
 from pathlib import Path
 
+from sqlalchemy.orm import object_session
+
 from ..dxf_export import write_sheets_dxf_zip
 from ..gcode_export import GCodeConfig, write_sheets_gcode
 from ..outputs import (
@@ -23,6 +25,7 @@ from ..outputs import (
 from ..parsers import load_model
 from ..pipeline import ProcessConfig, process_triangles
 from . import queue
+from .home import home_problems, home_summary, load_units, plan_home
 from .db import SessionLocal
 from .models import Job, OffcutStock, Project
 from .serialize import serialize_result
@@ -37,12 +40,17 @@ POLL_INTERVAL_SECONDS = 2.0
 def run_job(project: Project) -> dict:
     """Process a project's model and write all artifacts. Returns job payload."""
     config_kwargs = json.loads(project.config_json or "{}")
+    home = config_kwargs.pop("home", None)
     for key in ("quote", "order", "vendor_check"):  # about buying and pricing, not engine settings
         config_kwargs.pop(key, None)
     config = ProcessConfig(**config_kwargs)
 
-    triangles = load_model(Path(project.model_path))
-    result = process_triangles(triangles, config)
+    units = None
+    if home:
+        units = load_units(home["units"], project.user_id, object_session(project))
+        result = plan_home(units, config)
+    else:
+        result = process_triangles(load_model(Path(project.model_path)), config)
 
     out_dir = reset_artifacts(project.id)
     fix = result.model_fix_report
@@ -90,6 +98,9 @@ def run_job(project: Project) -> dict:
                     artifacts.append({"name": f"gcode/{p.name}", "path": f"artifacts/gcode/{p.name}"})
 
     summary = serialize_result(result)
+    if units:
+        summary["home"] = home_summary(units, summary)
+        summary["model_problems"] = home_problems(units, summary["model_problems"])
     try:
         from .. import ai as ai_module
         summary["ai_advice"] = ai_module.suggest_improvements(summary)
@@ -100,7 +111,7 @@ def run_job(project: Project) -> dict:
     # software's own wording is always in summary["model_problems"].
     summary["model_advice"] = None
     problems = summary.get("model_problems") or {}
-    if problems.get("severity") in ("medium", "high"):
+    if not units and problems.get("severity") in ("medium", "high"):  # a unit explains its own
         try:
             from .. import ai as ai_module
             from ..modelcheck import problems_as_facts

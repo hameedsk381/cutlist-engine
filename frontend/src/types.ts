@@ -170,6 +170,8 @@ export interface ProcessResult {
   edge_banding?: EdgeBandingSummary;
   /** Overall x, y, z size in mm. Missing on plans made before it was measured. */
   model_size?: [number, number, number] | null;
+  /** Only on a whole home: what the plan was made from. */
+  home?: { units: { name: string; quantity: number; model_size: [number, number, number] | null }[] };
 }
 
 export interface ReviewDecisions {
@@ -218,6 +220,23 @@ export interface SaaSProject {
   original_filename: string;
   created_at: string | null;
   job: SaaSJob | null;
+  /** A whole home: its parts come from other projects. */
+  is_home?: boolean;
+}
+
+export interface HomeUnitInput {
+  project_id: number;
+  name: string;
+  quantity: number;
+}
+
+export interface HomeInfo {
+  units: (HomeUnitInput & { state: 'ok' | 'changed' | 'not_ready' | 'deleted'; parts: number | null })[];
+  up_to_date: boolean;
+  /** Sheets the units need one by one. Null when their sheet sizes differ. */
+  sheets_apart: number | null;
+  sheets_together: number | null;
+  notes: string[];
 }
 
 export interface SaaSProjectDetail extends SaaSProject {
@@ -225,6 +244,7 @@ export interface SaaSProjectDetail extends SaaSProject {
   settings?: { overrides: PartOverrides; quote: QuoteInput | null };
   quote_totals?: QuoteTotals | null;
   board_prices?: BoardPrice[];
+  home?: HomeInfo;
 }
 
 /** One kind of board in a plan and what one sheet of it costs. */
@@ -383,8 +403,8 @@ export interface VendorCheck {
   message: string;
 }
 
-/** One letter per laminated face: A is the main laminate, B the inner one. */
-export type LaminateChoice = 'A' | 'AA' | 'AB' | 'B' | 'BB';
+/** One letter per laminated face: A is the main laminate, B the inner one. A whole home goes on from C. */
+export type LaminateChoice = string;
 
 export interface HardwareLine {
   item: string;

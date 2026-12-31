@@ -90,7 +90,12 @@ def _scope(summary: dict[str, Any]) -> list[str]:
     cutlist = summary.get("cutlist") or []
     parts = sum(int(item.get("quantity") or 1) for item in cutlist)
     sheets = [s for s in summary.get("sheets") or [] if not s.get("is_offcut_stock")]  # offcut stock is the shop's own
-    lines = [f"{parts} cut parts."] if parts else []
+    lines = []
+    units = (summary.get("home") or {}).get("units") or []
+    if units:
+        lines.append(", ".join(f"{u['name']}{' x ' + str(u['quantity']) if u['quantity'] > 1 else ''}" for u in units) + ".")
+    if parts:
+        lines.append(f"{parts} cut parts.")
     if sheets:
         by_material: dict[str, int] = {}
         for sheet in sheets:
@@ -151,7 +156,8 @@ def build_quote_pdf(
     for label, text in (("project name", project_name), ("customer name", quote.get("customer", "")),
                         ("note", quote.get("note", "")),
                         *(("name of a front area", a.get("name", "")) for a in totals.get("areas") or []
-                          if totals.get("pricing") == "area")):
+                          if totals.get("pricing") == "area"),
+                        *(("name of a unit", u["name"]) for u in (summary.get("home") or {}).get("units") or [])):
         if not printable(text or ""):
             raise ValueError(f"The {label} has characters the PDF cannot print yet. Write it with English letters.")
 

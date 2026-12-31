@@ -89,6 +89,20 @@ Open **Quote for your customer**, fill in labour, hardware, margin and the custo
 - **Write names and notes in English letters.** The PDF cannot print Hindi yet; if the customer name or a note has Hindi letters the download stops and says which field.
 - If the 3D model has problems, a warning sits above the button. Fix them before you send a price.
 
+### Whole home
+
+Plan a kitchen, wardrobes and other units as one job. Finish each unit as its own project first, then press **Whole home** on the projects page, tick the units, say how many of each and what to call them, and press **Plan units together**.
+
+- **Shared sheets.** Every unit's parts are packed again together, so the leftover of one sheet can hold another unit's parts. The home's page says how many sheets this saves.
+- **Give the workshop the home's plan only.** The saving is real only if they cut from it. The units' own plans use different sheets.
+- Every part and label starts with its unit's name, such as "Kitchen: Left side", so parts can be sorted after cutting.
+- The order list, vendor check, labels, cutting order, exports and quote all work on the home. The PDF lists the units.
+- **Copied when you make the home:** each unit's tape, grain, laminate, board names, prices and hardware. Different named laminates stay separate; unnamed ones are counted together, so name them first. The quote is copied only if every unit has one.
+- The thickness used by most parts becomes the home's main board. Other thicknesses get their own sheets.
+- **If you change a unit later**, the home says it is out of date. Press **Plan the home again**. Labour, hardware and front areas on the home are not changed, so check them.
+- Deleting a unit's project leaves the home's finished plan as it is, but you must remove that unit before the home can be planned again.
+- A home can have up to 30 different units, 20 of each, and 2,000 parts.
+
 ### Price of each board
 
 A plan often uses more than one board, such as 18 mm for the carcass and 6 mm for the back. Enter what one sheet of each costs at the top of **Quote for your customer** and press **Save quote**. The material cost, your margin and the quote change at once; the cutting plan itself does not, so there is no need to re-run it.

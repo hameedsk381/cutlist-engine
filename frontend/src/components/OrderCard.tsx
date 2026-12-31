@@ -5,7 +5,7 @@ import { tidyName } from '../format';
 import { downloadOrderCsv, friendlyError, getOrder, saveOrder } from '../api';
 import type { HardwareLine, LaminateChoice, MaterialOrder, OrderSettings, ProcessResult } from '../types';
 
-const LAMINATE: { value: LaminateChoice | ''; label: string }[] = [
+const LAMINATE: { value: LaminateChoice; label: string }[] = [
   { value: '', label: 'No laminate' },
   { value: 'A', label: 'Main, 1 side' },
   { value: 'AA', label: 'Main, 2 sides' },
@@ -13,6 +13,23 @@ const LAMINATE: { value: LaminateChoice | ''; label: string }[] = [
   { value: 'B', label: 'Inner, 1 side' },
   { value: 'BB', label: 'Inner, 2 sides' },
 ];
+
+/** The fixed choices, one and two sides of each extra laminate of a whole home, and any mix already in use. */
+function laminateOptions(names: Record<string, string>, laminate: Record<string, string>) {
+  const inUse = [...new Set(Object.values(laminate))];
+  const extra = [...new Set([...Object.keys(names).filter(k => /^laminate:[C-Z]$/.test(k)).map(k => k.slice(-1)), ...inUse.join('')])]
+    .filter(k => k > 'B').sort();
+  const called = (k: string) => names[`laminate:${k}`] || (k === 'A' ? t('Main laminate') : k === 'B' ? t('Inner laminate') : `${t('Laminate')} ${k}`);
+  const options = [
+    ...LAMINATE.map(c => ({ value: c.value, label: t(c.label) })),
+    ...extra.flatMap(k => [
+      { value: k, label: tf('{name}, 1 side', { name: called(k) }) },
+      { value: k + k, label: tf('{name}, 2 sides', { name: called(k) }) },
+    ]),
+  ];
+  const mixes = inUse.filter(c => !options.some(o => o.value === c)).map(c => ({ value: c, label: [...c].map(called).join(' + ') }));
+  return [...options, ...mixes];
+}
 
 interface Props {
   projectId: number;
@@ -55,7 +72,7 @@ export function OrderCard({ projectId, projectName, result, onSaved }: Props) {
   const setLaminate = (ids: string[], choice: string) => {
     if (!draft) return;
     const laminate = { ...draft.laminate };
-    ids.forEach(id => { if (choice) laminate[id] = choice as LaminateChoice; else delete laminate[id]; });
+    ids.forEach(id => { if (choice) laminate[id] = choice; else delete laminate[id]; });
     patch({ laminate });
   };
   const setHardware = (index: number, p: Partial<HardwareLine>) =>
@@ -84,6 +101,7 @@ export function OrderCard({ projectId, projectName, result, onSaved }: Props) {
     setCopied(true);
   }, t('Could not copy. Download the list instead.'));
 
+  const options = draft ? laminateOptions(draft.names, draft.laminate) : [];
   const sheets = order ? [...order.boards, ...order.laminates] : [];
   const boardCount = order ? order.boards.reduce((n, b) => n + b.quantity, 0) : 0;
 
@@ -144,7 +162,7 @@ export function OrderCard({ projectId, projectName, result, onSaved }: Props) {
                   <label htmlFor="laminate-all">{t('Set all parts')}</label>
                   <select id="laminate-all" className="input" value="-" onChange={e => setLaminate(parts.flatMap(p => p.ids), e.target.value)}>
                     <option value="-" disabled>{t('Choose…')}</option>
-                    {LAMINATE.map(c => <option key={c.value} value={c.value}>{t(c.label)}</option>)}
+                    {options.map(c => <option key={c.value} value={c.value}>{c.label}</option>)}
                   </select>
                 </div>
                 <div className="band-list">
@@ -152,7 +170,7 @@ export function OrderCard({ projectId, projectName, result, onSaved }: Props) {
                     <div key={p.key} className="band-row">
                       <span><strong>{p.quantity} × {p.label}</strong> <span className="small muted num">{p.size}</span></span>
                       <select className="input" value={draft.laminate[p.ids[0]] || ''} aria-label={`${t('Laminate')}: ${p.label}`} onChange={e => setLaminate(p.ids, e.target.value)}>
-                        {LAMINATE.map(c => <option key={c.value} value={c.value}>{t(c.label)}</option>)}
+                        {options.map(c => <option key={c.value} value={c.value}>{c.label}</option>)}
                       </select>
                     </div>
                   ))}

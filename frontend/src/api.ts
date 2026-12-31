@@ -1,4 +1,4 @@
-import type { AssistantAnswer, BrandProfile, MaterialOrder, OrderSettings, LinearPlan, PartOverrides, QuoteInput, VendorCheck, VendorCheckSettings } from './types';
+import type { AssistantAnswer, BrandProfile, HomeUnitInput, MaterialOrder, OrderSettings, LinearPlan, PartOverrides, QuoteInput, VendorCheck, VendorCheckSettings } from './types';
 import axios from 'axios';
 import type {
   ExtractResult, FinalizeResult, ProcessResult, ReviewDecisions,
@@ -226,6 +226,14 @@ export async function createProjectFromDescription(
   if (useOffcuts) fd.append('use_offcuts', 'true');
   const r = await api.post('/api/projects/describe', fd);
   return { project: r.data.project as SaaSProject, notes: (r.data.notes || []) as string[] };
+}
+
+export async function createHome(name: string, units: HomeUnitInput[]): Promise<SaaSProject> {
+  return (await api.post('/api/projects/home', { name, units })).data.project;
+}
+
+export async function updateHome(id: number, units: HomeUnitInput[]): Promise<void> {
+  await api.put(`/api/projects/${id}/home`, { units });
 }
 
 export async function listProjects(): Promise<SaaSProject[]> {
