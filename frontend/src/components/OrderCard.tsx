@@ -19,13 +19,14 @@ interface Props {
   projectName: string;
   /** A new result means a new plan, so the order is read again. */
   result: ProcessResult;
+  onSaved: () => void;
 }
 
 type Draft = Omit<OrderSettings, 'hardware'> & { hardware: HardwareLine[] };
 
 const toDraft = (order: MaterialOrder): Draft => ({ ...order.settings, hardware: order.hardware });
 
-export function OrderCard({ projectId, projectName, result }: Props) {
+export function OrderCard({ projectId, projectName, result, onSaved }: Props) {
   const [order, setOrder] = useState<MaterialOrder | null>(null);
   const [draft, setDraft] = useState<Draft | null>(null);
   const [busy, setBusy] = useState(false);
@@ -75,7 +76,7 @@ export function OrderCard({ projectId, projectName, result }: Props) {
     // Suggested hardware stays a suggestion until the user changes it.
     const untouched = order.hardware_is_suggested && JSON.stringify(draft.hardware) === JSON.stringify(order.hardware);
     const saved = await saveOrder(projectId, { ...draft, hardware: untouched ? null : draft.hardware });
-    setOrder(saved); setDraft(toDraft(saved));
+    setOrder(saved); setDraft(toDraft(saved)); onSaved();
   }, t('Could not save the order list.'));
   const copy = () => run(async () => {
     if (!order) return;

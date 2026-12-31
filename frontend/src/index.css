@@ -527,6 +527,12 @@ table.cut .qty { font-weight: 800; font-size: 17px; }
 .hardware-row { display: grid; grid-template-columns: minmax(0, 1fr) 84px 44px; gap: 6px 8px; align-items: center; padding-bottom: 10px; border-bottom: 1px solid var(--border); }
 .hardware-row > :first-child { grid-column: 1 / -1; }
 .hardware-row .btn { padding: 0; min-width: 44px; }
+.vendor-row { display: grid; grid-template-columns: 1fr 1fr; gap: 6px 10px; padding-bottom: 12px; border-bottom: 1px solid var(--border); }
+.vendor-name, .vendor-verdict { grid-column: 1 / -1; }
+.tone-ok { color: var(--ok); }
+.tone-warn { color: var(--warn); }
+.tone-danger { color: var(--danger); }
+.tone-muted { color: var(--text-2); }
 .quote-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 12px; }
 .quote-grid .input-row .input { max-width: none; }
 table.quote-lines tbody tr { cursor: default; }

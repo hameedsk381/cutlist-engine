@@ -324,6 +324,39 @@ export interface AssistantAnswer {
   proposals: AssistantProposal[];
 }
 
+export interface VendorCheckSettings {
+  vendor: string;
+  sheet_unit: 'sheets' | 'sqft';
+  lines: Record<string, { quantity: number; rate: number | null }>;
+}
+
+export interface VendorCheckRow {
+  key: string;
+  group: 'Board' | 'Laminate' | 'Edge tape' | 'Hardware';
+  name: string;
+  plan: number;
+  unit: 'sheets' | 'sqft' | 'm' | 'nos';
+  quoted: number | null;
+  rate: number | null;
+  extra: number;
+  extra_cost: number | null;
+  /** null: the vendor's number has not been entered. */
+  status: 'match' | 'fair' | 'ask' | 'tight' | 'short' | 'unsure' | null;
+}
+
+export interface VendorCheck {
+  rows: VendorCheckRow[];
+  currency: string;
+  checked: number;
+  questions: number;
+  extra_cost: number;
+  extra_cost_complete: boolean;
+  warnings: string[];
+  dropped: number;
+  settings: VendorCheckSettings;
+  message: string;
+}
+
 /** One letter per laminated face: A is the main laminate, B the inner one. */
 export type LaminateChoice = 'A' | 'AA' | 'AB' | 'B' | 'BB';
 

@@ -1,4 +1,4 @@
-"""The material order list of a project: read it, save its choices, download it."""
+"""What to buy for a project (the material order list) and a check of a vendor's quote against it."""
 from __future__ import annotations
 
 import json
@@ -12,6 +12,7 @@ from .models import Project, User
 from .order import build_order, normalise_order, order_csv
 from .routes import _latest_done_job, _owned_project
 from .security import get_current_user, get_db
+from .vendor_check import check_vendor, normalise_check
 
 router = APIRouter()
 
@@ -24,6 +25,13 @@ def _order_for(project: Project, db: Session) -> dict:
         raise HTTPException(409, "This plan needs a check first, so there is nothing safe to order yet.")
     config = json.loads(project.config_json or "{}")
     return build_order(json.loads(job.result_json), config.get("order"), project.name)
+
+
+def _save(project: Project, key: str, value: dict, db: Session) -> None:
+    config = json.loads(project.config_json or "{}")
+    config[key] = value
+    project.config_json = json.dumps(config)
+    db.commit()
 
 
 @router.get("/api/projects/{project_id}/order")
@@ -39,10 +47,7 @@ def put_order(project_id: int, payload: dict, user: User = Depends(get_current_u
         settings = normalise_order(payload)
     except ValueError as exc:
         raise HTTPException(422, str(exc)) from exc
-    config = json.loads(project.config_json or "{}")
-    config["order"] = settings
-    project.config_json = json.dumps(config)
-    db.commit()
+    _save(project, "order", settings, db)
     return _order_for(project, db)
 
 
@@ -53,3 +58,28 @@ def download_order(project_id: int, user: User = Depends(get_current_user), db: 
     name = re.sub(r"[^A-Za-z0-9._-]+", "-", f"{project.name}-order").strip("-") or "order"
     return Response(body, media_type="text/csv; charset=utf-8",
                     headers={"Content-Disposition": f'attachment; filename="{name}.csv"'})
+
+
+def _check_for(project: Project, db: Session) -> dict:
+    order = _order_for(project, db)
+    config = json.loads(project.config_json or "{}")
+    return check_vendor(order, config.get("vendor_check"), config.get("currency") or "INR", project.name)
+
+
+@router.get("/api/projects/{project_id}/vendor-check")
+def get_vendor_check(project_id: int, user: User = Depends(get_current_user), db: Session = Depends(get_db)):
+    return _check_for(_owned_project(project_id, user, db), db)
+
+
+@router.put("/api/projects/{project_id}/vendor-check")
+def put_vendor_check(
+    project_id: int, payload: dict, user: User = Depends(get_current_user), db: Session = Depends(get_db),
+):
+    """Save the vendor's numbers and compare them with the order list."""
+    project = _owned_project(project_id, user, db)
+    try:
+        settings = normalise_check(payload)
+    except ValueError as exc:
+        raise HTTPException(422, str(exc)) from exc
+    _save(project, "vendor_check", settings, db)
+    return _check_for(project, db)

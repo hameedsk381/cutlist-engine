@@ -11,6 +11,7 @@ import LinearView from './LinearView';
 import ChatDrawer from './ChatDrawer';
 import { EdgeBandingCard, QuoteCard } from './PlanTools';
 import { OrderCard } from './OrderCard';
+import { VendorCheckCard } from './VendorCheckCard';
 import BrandCard from './BrandCard';
 import {
   aiAvailable, artifactDownloadUrl, askAssistant, createApiKey, createProject, createProjectFromDescription, deleteAccount, deleteOffcut, deleteProject, updateProjectSettings, friendlyError, getProject,
@@ -53,6 +54,7 @@ export default function ProjectsView({ user, onSignOut }: Props) {
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState<string | null>(null);
   const [quote, setQuote] = useState<QuoteInput | null>(null);
+  const [orderVersion, setOrderVersion] = useState(0);
   const [savedOverrides, setSavedOverrides] = useState<PartOverrides>({});
   const [quoteTotals, setQuoteTotals] = useState<QuoteTotals | null>(null);
   const [loaded, setLoaded] = useState(false);
@@ -454,7 +456,8 @@ export default function ProjectsView({ user, onSignOut }: Props) {
           tools={finalized?.gated ? undefined : (
             <>
               <EdgeBandingCard key={`band-${active.id}`} result={result} saved={savedOverrides} onApply={handleApplyBanding} busy={!!busy} />
-              <OrderCard key={`order-${active.id}`} projectId={active.id} projectName={active.name} result={result} />
+              <OrderCard key={`order-${active.id}`} projectId={active.id} projectName={active.name} result={result} onSaved={() => setOrderVersion(v => v + 1)} />
+              <VendorCheckCard key={`vendor-${active.id}`} projectId={active.id} result={result} orderVersion={orderVersion} />
               <QuoteCard key={`quote-${active.id}-${JSON.stringify(quote)}`} result={result} saved={quote} totals={quoteTotals} onSave={handleSaveQuote} busy={!!busy} projectId={active.id} projectName={active.name} />
               <BrandCard />
             </>

@@ -1,4 +1,4 @@
-import type { AssistantAnswer, BrandProfile, MaterialOrder, OrderSettings, LinearPlan, PartOverrides, QuoteInput } from './types';
+import type { AssistantAnswer, BrandProfile, MaterialOrder, OrderSettings, LinearPlan, PartOverrides, QuoteInput, VendorCheck, VendorCheckSettings } from './types';
 import axios from 'axios';
 import type {
   ExtractResult, FinalizeResult, ProcessResult, ReviewDecisions,
@@ -364,6 +364,14 @@ export async function getOrder(projectId: number): Promise<MaterialOrder> {
 
 export async function saveOrder(projectId: number, settings: OrderSettings): Promise<MaterialOrder> {
   return (await api.put(`/api/projects/${projectId}/order`, settings)).data;
+}
+
+export async function getVendorCheck(projectId: number): Promise<VendorCheck> {
+  return (await api.get(`/api/projects/${projectId}/vendor-check`)).data;
+}
+
+export async function saveVendorCheck(projectId: number, settings: VendorCheckSettings): Promise<VendorCheck> {
+  return (await api.put(`/api/projects/${projectId}/vendor-check`, settings)).data;
 }
 
 export async function downloadOrderCsv(projectId: number, name: string): Promise<void> {

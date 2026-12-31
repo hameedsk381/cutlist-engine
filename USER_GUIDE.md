@@ -99,6 +99,18 @@ Open **Material order list** on a finished plan to see what to buy: board sheets
 - **Hardware** starts with hinges and drawer channels worked out from part names such as "Shutter" and "Drawer side". It is only a suggestion: check it, and add handles, screws and the rest yourself. Once you save your own list, it is kept when the plan is re-run.
 - A warning appears if some parts are too big for a sheet or the 3D model has problems. Fix those before ordering.
 
+### Check a vendor's quote
+
+Open **Check a vendor's quote** on a finished plan and type the quantities a carpenter or vendor gave you, in sheets or square feet. Add their rates if you have them. Press **Compare with the plan** and each line you filled in gets a verdict:
+
+- **In line with the plan** or **a fair allowance**: up to one extra sheet or 10%, whichever is more. For edge tape the allowance is 20%. Hardware is counted, so any extra is a question.
+- **Ask what it is for**: more than that. If you typed a rate, you see what the extra is worth.
+- **Possible only with a tighter layout**: fewer whole sheets than the plan. **Not enough**: less than the parts' own area.
+
+If there is anything to ask, a polite message to the vendor is ready to copy. It does not mention money. Treat a gap as a question, not proof: the vendor may cut by hand, quote work that is not in your model, or press laminate onto full sheets. The check does not say whether a rate is high or low.
+
+Square feet use the trade size, so a 2440 × 1220 mm sheet counts as 32 sq ft. The comparison uses the plan's own sheets and leaves out any spares you added. Set laminate and hardware in the order list first; suggested hardware counts are not used to question a vendor.
+
 ### Problems with the 3D model
 
 When the model behind a plan has real problems, a warning card sits at the top of the plan page, before the numbers. The software measures each problem itself: parts bigger than the sheet, many solids that are not flat panels (handles, legs, decoration), too many different thicknesses, sheets that are mostly empty, many sizes rebuilt from loose faces, and a failed confidence check. Each comes with the numbers found and how to fix it.

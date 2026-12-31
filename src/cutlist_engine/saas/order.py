@@ -111,6 +111,11 @@ def _size_label(width: float, height: float) -> str:
     return label
 
 
+def _net_sheets(used_area: float, size: tuple[float, float] | None) -> float:
+    """The parts' own area in sheets: nobody can cut them from less."""
+    return round(used_area / (size[0] * size[1]), 4) if size else 0.0
+
+
 def _boards_to_buy(summary: dict, settings: dict) -> list[dict[str, Any]]:
     thickness: dict[str, Counter] = {}
     for board in summary.get("boards") or []:
@@ -119,12 +124,13 @@ def _boards_to_buy(summary: dict, settings: dict) -> list[dict[str, Any]]:
     groups: dict[str, dict[str, Any]] = {}
     for sheet in summary.get("sheets") or []:
         key = sheet["material"]
-        group = groups.setdefault(key, {"planned": 0, "from_offcuts": 0, "size": None})
+        group = groups.setdefault(key, {"planned": 0, "from_offcuts": 0, "size": None, "used": 0.0})
         if sheet.get("is_offcut_stock"):
             group["from_offcuts"] += 1
         else:
             group["planned"] += 1
             group["size"] = (sheet["width"], sheet["height"])
+            group["used"] += sheet.get("used_area") or 0.0
 
     rows = []
     for key, group in groups.items():
@@ -147,6 +153,8 @@ def _boards_to_buy(summary: dict, settings: dict) -> list[dict[str, Any]]:
             "spare": spare,
             "quantity": group["planned"] + spare,
             "from_offcuts": group["from_offcuts"],
+            "sheet_mm": group["size"] or LAMINATE_SHEET,
+            "net_sheets": _net_sheets(group["used"], group["size"]),
         })
     return sorted(rows, key=lambda r: -r["thickness"])
 
@@ -193,6 +201,8 @@ def _laminate_to_buy(summary: dict, settings: dict) -> tuple[list[dict[str, Any]
             "spare": spare,
             "quantity": len(layout.sheets) + spare,
             "faces": len(panels),
+            "sheet_mm": LAMINATE_SHEET,
+            "net_sheets": _net_sheets(sum(s.used_area for s in layout.sheets), LAMINATE_SHEET),
         })
     return rows, too_big
 
