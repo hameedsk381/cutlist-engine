@@ -56,6 +56,8 @@ def _ensure_columns() -> None:
         ],
         "projects": [
             "share_token VARCHAR(64)",
+            "workshop_token VARCHAR(64)",
+            "workshop_json TEXT",
         ],
     }
     with engine.connect() as conn:

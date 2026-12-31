@@ -1,4 +1,4 @@
-import type { AssistantAnswer, BrandProfile, HomeUnitInput, MaterialOrder, OrderSettings, LinearPlan, PartOverrides, QuoteInput, VendorCheck, VendorCheckSettings } from './types';
+import type { AssistantAnswer, BrandProfile, HomeUnitInput, MaterialOrder, OrderSettings, LinearPlan, PartOverrides, QuoteInput, VendorCheck, VendorCheckSettings, WorkshopLink } from './types';
 import axios from 'axios';
 import type {
   ExtractResult, FinalizeResult, ProcessResult, ReviewDecisions,
@@ -280,6 +280,22 @@ export async function revokeApiKey(id: number): Promise<void> {
 export async function shareProject(id: number): Promise<{ share_url: string; has_result: boolean }> {
   const r = await api.post(`/api/projects/${id}/share`);
   return r.data;
+}
+
+export async function getWorkshopLink(id: number): Promise<WorkshopLink> {
+  return (await api.get(`/api/projects/${id}/workshop`)).data;
+}
+
+export async function createWorkshopLink(id: number): Promise<WorkshopLink> {
+  return (await api.post(`/api/projects/${id}/workshop`)).data;
+}
+
+export async function saveWorkshopNote(id: number, note: string): Promise<WorkshopLink> {
+  return (await api.put(`/api/projects/${id}/workshop`, { note })).data;
+}
+
+export async function deleteWorkshopLink(id: number): Promise<WorkshopLink> {
+  return (await api.delete(`/api/projects/${id}/workshop`)).data;
 }
 
 export async function unshareProject(id: number): Promise<void> {

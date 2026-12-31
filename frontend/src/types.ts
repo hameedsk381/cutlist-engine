@@ -247,6 +247,17 @@ export interface SaaSProjectDetail extends SaaSProject {
   home?: HomeInfo;
 }
 
+/** The workshop's page for a project. It never shows money. */
+export interface WorkshopLink {
+  url: string | null;
+  note: string;
+  /** Goes up when what is cut, taped or fitted changes. Null until a link is made. */
+  version: number | null;
+  date: string | null;
+  /** Whole homes this unit belongs to: their link is the one to send. */
+  part_of_homes: string[];
+}
+
 /** One kind of board in a plan and what one sheet of it costs. */
 export interface BoardPrice {
   /** "default" for the main board, otherwise the thickness, such as "6mm". */

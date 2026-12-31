@@ -103,6 +103,17 @@ Plan a kitchen, wardrobes and other units as one job. Finish each unit as its ow
 - Deleting a unit's project leaves the home's finished plan as it is, but you must remove that unit before the home can be planned again.
 - A home can have up to 30 different units, 20 of each, and 2,000 parts.
 
+### Link for the workshop
+
+Open **Link for the workshop** on a finished plan and press **Make the link**. Send it to your carpenter or factory. It opens on a phone without signing in, in English or Hindi, and prints cleanly.
+
+- **They see:** each sheet drawn with numbered parts, sizes, tape, laminate and grain, the cutting order, the material needed, your note, and downloads for labels, the parts list and machine files.
+- **They never see** prices, costs, your quote or your client's name. Do not type a price into the note or the project name.
+- **It is not the client's link.** The **Share** button on the projects page makes the link for your client. Each can be turned off without affecting the other.
+- **The address stays the same** and always shows your current plan. While a plan is being made again, the page says "STOP: do not cut yet" and the files are held back.
+- **Versions.** Every sheet carries a version number. It goes up when the cutting, tape, laminate, hardware or note changes, and not for a price change. If a printout shows another number than the page, it is old.
+- For a whole home, send the home's link, not the units' links. The page warns the workshop if a unit was changed after the home was planned.
+
 ### Price of each board
 
 A plan often uses more than one board, such as 18 mm for the carcass and 6 mm for the back. Enter what one sheet of each costs at the top of **Quote for your customer** and press **Save quote**. The material cost, your margin and the quote change at once; the cutting plan itself does not, so there is no need to re-run it.

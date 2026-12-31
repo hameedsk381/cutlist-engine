@@ -49,6 +49,10 @@ class Project(Base):
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=utcnow)
     share_token: Mapped[str | None] = mapped_column(String(64), unique=True, nullable=True, index=True)
     """Public token for the shareable quote page (read-only)."""
+    workshop_token: Mapped[str | None] = mapped_column(String(64), unique=True, nullable=True, index=True)
+    """Public token for the workshop's page, which has no prices. Separate from the client's."""
+    workshop_json: Mapped[str | None] = mapped_column(Text, nullable=True)
+    """The workshop link's note and plan version (see workshop_routes.py)."""
 
     user: Mapped[User] = relationship(back_populates="projects")
     jobs: Mapped[list["Job"]] = relationship(

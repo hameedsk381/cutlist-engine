@@ -13,6 +13,7 @@ import { EdgeBandingCard, QuoteCard } from './PlanTools';
 import { OrderCard } from './OrderCard';
 import { VendorCheckCard } from './VendorCheckCard';
 import { HomeCard, HomeForm } from './HomeUnits';
+import { WorkshopCard } from './WorkshopCard';
 import BrandCard from './BrandCard';
 import {
   aiAvailable, artifactDownloadUrl, askAssistant, createApiKey, createHome, updateHome, createProject, createProjectFromDescription, deleteAccount, deleteOffcut, deleteProject, updateProjectSettings, friendlyError, getProject,
@@ -353,7 +354,7 @@ export default function ProjectsView({ user, onSignOut }: Props) {
       const full = `${window.location.origin}${share_url}`;
       try {
         await navigator.clipboard.writeText(full);
-        setNotice(`Share link copied to clipboard: ${full}`);
+        setNotice(`Link for your client copied: ${full}`);
       } catch {
         setNotice(`Anyone with this link can view the plan: ${full}`);
       }
@@ -493,6 +494,7 @@ export default function ProjectsView({ user, onSignOut }: Props) {
               <OrderCard key={`order-${active.id}`} projectId={active.id} projectName={active.name} result={result} onSaved={() => setOrderVersion(v => v + 1)} />
               <VendorCheckCard key={`vendor-${active.id}`} projectId={active.id} result={result} orderVersion={orderVersion} />
               <QuoteCard key={`quote-${active.id}-${JSON.stringify(quote)}`} result={result} saved={quote} totals={quoteTotals} boardPrices={boardPrices} onSave={handleSaveQuote} busy={!!busy} projectId={active.id} projectName={active.name} />
+              <WorkshopCard key={`workshop-${active.id}`} projectId={active.id} result={result} orderVersion={orderVersion} />
               <BrandCard />
             </>
           )}

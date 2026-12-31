@@ -3,3 +3,4 @@ Allow: /
 Disallow: /api/
 Disallow: /auth/
 Disallow: /share/
+Disallow: /workshop/
