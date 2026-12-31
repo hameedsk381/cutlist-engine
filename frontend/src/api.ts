@@ -297,7 +297,7 @@ export async function saveProjectOffcuts(id: number): Promise<number> {
 }
 
 export async function updateProjectSettings(
-  id: number, body: { overrides?: PartOverrides; quote?: QuoteInput | null },
+  id: number, body: { overrides?: PartOverrides; quote?: QuoteInput | null; board_prices?: Record<string, number | null> },
 ): Promise<{ project: SaaSProjectDetail; rerun: boolean; job_id: number | null }> {
   const r = await api.put(`/api/projects/${id}/settings`, body);
   return r.data;

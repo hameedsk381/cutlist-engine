@@ -3,7 +3,7 @@ import { t, tf } from '../i18n';
 import { ChevronRight, FileDown, LoaderCircle, Plus, Receipt, Ruler, X } from 'lucide-react';
 import { tidyName } from '../format';
 import { downloadQuotePdf, friendlyError } from '../api';
-import type { FrontArea, PartOverrides, ProcessResult, QuoteInput, QuoteTotals } from '../types';
+import type { BoardPrice, FrontArea, PartOverrides, ProcessResult, QuoteInput, QuoteTotals } from '../types';
 
 type Choice = 'none' | 'front' | 'long' | 'all';
 
@@ -155,7 +155,10 @@ interface QuoteProps {
   result: ProcessResult;
   saved: QuoteInput | null;
   totals: QuoteTotals | null;
-  onSave: (quote: QuoteInput | null) => void;
+  /** What one sheet of each board costs. Empty hides the price fields. */
+  boardPrices?: BoardPrice[];
+  /** Prices are passed only when they changed. */
+  onSave: (quote: QuoteInput | null, prices?: Record<string, number | null>) => void;
   busy: boolean;
   /** Needed to download the PDF quote. */
   projectId?: number;
@@ -176,9 +179,10 @@ function measuredFront(result: ProcessResult): FrontArea | null {
   return width > 0 && height > 0 ? { name: '', width, height, rate: 0 } : null;
 }
 
-export function QuoteCard({ result, saved, totals, onSave, busy, projectId, projectName = 'quote' }: QuoteProps) {
+export function QuoteCard({ result, saved, totals, boardPrices = [], onSave, busy, projectId, projectName = 'quote' }: QuoteProps) {
   const measured = useMemo(() => measuredFront(result), [result]);
   const [quote, setQuote] = useState<QuoteInput>({ ...EMPTY, ...saved });
+  const [prices, setPrices] = useState<Record<string, string>>(() => Object.fromEntries(boardPrices.map(b => [b.key, b.priced ? String(b.price) : ''])));
   const [withParts, setWithParts] = useState(false);
   const [pdfBusy, setPdfBusy] = useState(false);
   const [pdfError, setPdfError] = useState<string | null>(null);
@@ -199,7 +203,18 @@ export function QuoteCard({ result, saved, totals, onSave, busy, projectId, proj
   const money = (v: number) =>
     new Intl.NumberFormat('en-IN', { style: 'currency', currency, maximumFractionDigits: 0 }).format(v);
 
-  const material = result.material_summary.total_material_cost;
+  // The plan's own total, unless a price is being changed here.
+  const savedPrice = (b: BoardPrice) => (b.priced ? String(b.price) : '');
+  const typed = (b: BoardPrice) => prices[b.key] ?? savedPrice(b);
+  const pricesChanged = boardPrices.some(b => typed(b) !== savedPrice(b));
+  const mainBoard = boardPrices.find(b => b.key === 'default');
+  const mainPrice = mainBoard && typed(mainBoard) !== '' ? Number(typed(mainBoard)) : mainBoard?.price ?? 0;
+  // Without a main board in the plan, the server's assumed price is on the row itself.
+  const priceOf = (b: BoardPrice) => (typed(b) !== '' ? Number(typed(b)) : mainBoard ? mainPrice : b.price);
+  const unpriced = boardPrices.filter(b => b.sheets > 0 && b.key !== 'default' && typed(b) === '');
+  const material = pricesChanged
+    ? boardPrices.reduce((sum, b) => sum + b.sheets * priceOf(b), 0)
+    : result.material_summary.total_material_cost;
   const tapeM = result.edge_banding?.total_m || 0;
   const tape = tapeM * quote.edge_band_rate;
   const subtotal = material + tape + quote.labour + quote.hardware + quote.other;
@@ -268,6 +283,31 @@ export function QuoteCard({ result, saved, totals, onSave, busy, projectId, proj
             <strong>{t('Your costs, to see what the rate leaves you')}</strong>
           </div>
         )}
+        {boardPrices.length > 0 && (
+          <div className="stack" style={{ gap: 8 }}>
+            <strong>{t('Price of one sheet')}</strong>
+            <div className="quote-grid">
+              {boardPrices.map(b => (
+                <div key={b.key} className="field">
+                  <label htmlFor={`q-sheet-${b.key}`}>{tf('{mm} mm board × {count}', { mm: b.thickness ?? '?', count: b.sheets })}</label>
+                  <div className="input-row">
+                    <span className="input-affix">₹</span>
+                    <input
+                      id={`q-sheet-${b.key}`} className="input num" type="number" inputMode="decimal" min={0}
+                      value={typed(b)} placeholder={String(priceOf(b))}
+                      onChange={e => setPrices(p => ({ ...p, [b.key]: e.target.value === '' ? '' : String(num(e.target.value)) }))}
+                    />
+                  </div>
+                </div>
+              ))}
+            </div>
+            {unpriced.length > 0 && (
+              <p className="small" style={{ color: 'var(--warn)' }}>
+                {tf('No price for the {list} board, so the main board price is used and your cost is probably too high.', { list: unpriced.map(b => `${b.thickness ?? '?'} mm`).join(', ') })}
+              </p>
+            )}
+          </div>
+        )}
         <div className="quote-grid">
           {amount('q-labour', 'Labour', 'labour')}
           {amount('q-hardware', 'Hardware', 'hardware')}
@@ -320,7 +360,10 @@ export function QuoteCard({ result, saved, totals, onSave, busy, projectId, proj
         )}
 
         <div className="row">
-          <button type="button" className="btn btn-primary" style={{ flex: 1 }} disabled={busy || (byArea && !areasReady)} onClick={() => onSave(toSave())}>
+          <button type="button" className="btn btn-primary" style={{ flex: 1 }} disabled={busy || (byArea && !areasReady)} onClick={() => onSave(
+            toSave(),
+            pricesChanged ? Object.fromEntries(boardPrices.map(b => [b.key, typed(b) === '' ? null : Number(typed(b))])) : undefined,
+          )}>
             {t('Save quote')} <ChevronRight size={18} />
           </button>
           {saved && <button type="button" className="btn btn-ghost" disabled={busy} onClick={() => { setQuote(EMPTY); onSave(null); }}>{t('Remove')}</button>}

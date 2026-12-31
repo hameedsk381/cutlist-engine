@@ -513,4 +513,6 @@ const HI: Record<string, string> = {
   'Your costs come to {cost} per sq ft of front.': 'आपकी लागत {cost} प्रति वर्ग फ़ुट आती है।',
   'This price is {price} per sq ft of front ({area} sq ft); your costs are {cost}.': 'यह क़ीमत {price} प्रति वर्ग फ़ुट है ({area} वर्ग फ़ुट); आपकी लागत {cost} है।',
   'Labour or hardware is still zero, so your real margin is smaller than shown.': 'लेबर या हार्डवेयर अभी शून्य है, इसलिए असली मार्जिन दिखाए गए से कम है।',
+  '{mm} mm board × {count}': '{mm} mm बोर्ड × {count}',
+  'No price for the {list} board, so the main board price is used and your cost is probably too high.': '{list} बोर्ड की क़ीमत नहीं भरी है, इसलिए मुख्य बोर्ड की क़ीमत ली गई है और आपकी लागत शायद ज़्यादा दिख रही है।',
 };

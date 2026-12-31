@@ -17,6 +17,7 @@ from ..parsers import load_model
 from ..pipeline import ProcessConfig
 from . import emailer
 from .models import ApiKey, Job, OffcutStock, Project, User
+from .prices import board_prices, normalise_prices, reprice, reprice_report, update_config
 from .queue import enqueue
 from .quote import normalise_quote, quote_totals
 from .brand import brand_dir
@@ -32,7 +33,7 @@ from .security import (
     verify_password,
 )
 from .share_page import render_share_page
-from .storage import ALLOWED_SUFFIXES, project_dir, safe_resolve, save_model
+from .storage import ALLOWED_SUFFIXES, artifacts_dir, project_dir, safe_resolve, save_model
 
 router = APIRouter()
 
@@ -406,6 +407,7 @@ def _project_payload(project: Project, db: Session, include_result: bool = False
         if job is not None and job.status == "done" and job.result_json:
             payload["result"] = json.loads(job.result_json)
             payload["quote_totals"] = quote_totals(payload["result"], config.get("quote"))
+            payload["board_prices"] = board_prices(payload["result"], config)
     return payload
 
 
@@ -432,6 +434,23 @@ def _owned_project(project_id: int, user: User, db: Session) -> Project:
     if project is None or project.user_id != user.id:
         raise HTTPException(404, "Project not found")
     return project
+
+
+def _last_sheet_prices(user: User, sheet_width: float, sheet_height: float, currency: str, db: Session) -> dict:
+    """Thin-board prices from the user's latest project that has any, so they are typed once.
+
+    Only for the same sheet size and currency: a price for another size would be wrong.
+    """
+    recent = (
+        db.query(Project).filter(Project.user_id == user.id)
+        .order_by(Project.created_at.desc(), Project.id.desc()).limit(20)
+    )
+    for project in recent:
+        config = json.loads(project.config_json or "{}")
+        same = (config.get("sheet_width"), config.get("sheet_height"), config.get("currency"))
+        if config.get("sheet_prices") and same == (sheet_width, sheet_height, currency):
+            return config["sheet_prices"]
+    return {}
 
 
 def _create_project_from_content(
@@ -500,6 +519,7 @@ def _create_project_from_content(
             "min_part_width": min_part_width,
             "min_confidence": min_confidence,
             "sheet_cost": sheet_cost,
+            "sheet_prices": _last_sheet_prices(user, sheet_width, sheet_height, currency, db),
             "currency": currency,
         }),
     )
@@ -666,10 +686,10 @@ def update_project_settings(
     project_id: int, payload: dict,
     user: User = Depends(get_current_user), db: Session = Depends(get_db),
 ):
-    """Save per-part settings (edge banding, grain) and the client quote.
+    """Save per-part settings (edge banding, grain), board prices and the client quote.
 
     Changing part settings re-runs the plan, because banding changes cut
-    sizes. Changing only the quote does not.
+    sizes. Changing only the quote or a price does not.
     """
     project = _owned_project(project_id, user, db)
     config = json.loads(project.config_json or "{}")
@@ -685,8 +705,19 @@ def update_project_settings(
                 config.pop("quote", None)
             else:
                 config["quote"] = normalise_quote(payload["quote"])
+        repriced = "board_prices" in payload and update_config(config, normalise_prices(payload["board_prices"]))
     except ValueError as exc:
         raise HTTPException(422, str(exc)) from exc
+    if repriced:
+        job = _latest_done_job(project, db)
+        if job is not None and job.status in {"queued", "processing"}:
+            # The run has already read the old prices and would write them back.
+            raise HTTPException(409, "This plan is still being made. Wait for it to finish, then change the prices.")
+        if job is not None and job.result_json:
+            summary = json.loads(job.result_json)
+            reprice(summary, config)
+            job.result_json = json.dumps(summary)
+            reprice_report(artifacts_dir(project.id) / "report.json", config)
     project.config_json = json.dumps(config)
     db.commit()
     job_id = enqueue(project.id).id if rerun else None

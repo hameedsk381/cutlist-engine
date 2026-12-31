@@ -89,6 +89,12 @@ Open **Quote for your customer**, fill in labour, hardware, margin and the custo
 - **Write names and notes in English letters.** The PDF cannot print Hindi yet; if the customer name or a note has Hindi letters the download stops and says which field.
 - If the 3D model has problems, a warning sits above the button. Fix them before you send a price.
 
+### Price of each board
+
+A plan often uses more than one board, such as 18 mm for the carcass and 6 mm for the back. Enter what one sheet of each costs at the top of **Quote for your customer** and press **Save quote**. The material cost, your margin and the quote change at once; the cutting plan itself does not, so there is no need to re-run it.
+
+Until you enter a price for a thinner board, the main sheet price is used for it and an amber note says so, because your cost is then probably too high. Prices you enter are filled in for your next projects with the same sheet size. Check them when market rates move.
+
 ### Price by front area (rate per sq ft)
 
 In **Quote for your customer**, choose **Rate per sq ft of front** to price the job the way built-in furniture is usually sold: height × width of the unit as you face it, times your rate.

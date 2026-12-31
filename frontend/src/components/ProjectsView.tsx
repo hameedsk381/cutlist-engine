@@ -18,7 +18,7 @@ import {
   listApiKeys, listOffcuts, listProjects, rerunProject, resendVerification, revokeApiKey,
   saveProjectOffcuts, shareProject,
 } from '../api';
-import type {
+import type { BoardPrice,
   FinalizeResult, ProcessConfig, ProcessResult, SaaSApiKey, SaaSApiKeyCreated,
   SaaSJob, SaaSOffcutList, SaaSProject, SaaSUser, PartOverrides, QuoteInput, QuoteTotals, AssistantProposal,
 } from '../types';
@@ -57,6 +57,7 @@ export default function ProjectsView({ user, onSignOut }: Props) {
   const [orderVersion, setOrderVersion] = useState(0);
   const [savedOverrides, setSavedOverrides] = useState<PartOverrides>({});
   const [quoteTotals, setQuoteTotals] = useState<QuoteTotals | null>(null);
+  const [boardPrices, setBoardPrices] = useState<BoardPrice[]>([]);
   const [loaded, setLoaded] = useState(false);
   const pollRef = useRef<number | null>(null);
 
@@ -119,6 +120,7 @@ export default function ProjectsView({ user, onSignOut }: Props) {
       setQuote(detail.settings?.quote ?? null);
       setSavedOverrides(detail.settings?.overrides ?? {});
       setQuoteTotals(detail.quote_totals ?? null);
+      setBoardPrices(detail.board_prices ?? []);
       setFinalized({
         gated: !!job?.gated,
         artifacts: (job?.artifacts ?? []).map((a) => ({
@@ -219,15 +221,21 @@ export default function ProjectsView({ user, onSignOut }: Props) {
     })();
   };
 
-  const handleSaveQuote = (next: QuoteInput | null) => {
+  const handleSaveQuote = (next: QuoteInput | null, prices?: Record<string, number | null>) => {
     if (!active) return;
     setBusy(t('Saving the quote…'));
     setError(null);
     void (async () => {
       try {
-        const r = await updateProjectSettings(active.id, { quote: next });
+        const r = await updateProjectSettings(active.id, { quote: next, ...(prices ? { board_prices: prices } : {}) });
         setQuote(r.project.settings?.quote ?? null);
         setQuoteTotals(r.project.quote_totals ?? null);
+        if (prices && r.project.result) {
+          // Only the money changes: the same plan, with new sheet prices in it.
+          const { sheets, material_summary } = r.project.result;
+          setResult(current => (current ? { ...current, sheets, material_summary } : current));
+          setBoardPrices(r.project.board_prices ?? []);
+        }
       } catch (err) {
         setError(friendlyError(err, 'Could not save the quote. Check the amounts and try again.'));
       } finally {
@@ -453,12 +461,13 @@ export default function ProjectsView({ user, onSignOut }: Props) {
           result={result}
           finalized={finalized}
           designNotes={designNotes}
+          boardsPriced={boardPrices.length > 0 && boardPrices.every(b => b.priced)}
           tools={finalized?.gated ? undefined : (
             <>
               <EdgeBandingCard key={`band-${active.id}`} result={result} saved={savedOverrides} onApply={handleApplyBanding} busy={!!busy} />
               <OrderCard key={`order-${active.id}`} projectId={active.id} projectName={active.name} result={result} onSaved={() => setOrderVersion(v => v + 1)} />
               <VendorCheckCard key={`vendor-${active.id}`} projectId={active.id} result={result} orderVersion={orderVersion} />
-              <QuoteCard key={`quote-${active.id}-${JSON.stringify(quote)}`} result={result} saved={quote} totals={quoteTotals} onSave={handleSaveQuote} busy={!!busy} projectId={active.id} projectName={active.name} />
+              <QuoteCard key={`quote-${active.id}-${JSON.stringify(quote)}`} result={result} saved={quote} totals={quoteTotals} boardPrices={boardPrices} onSave={handleSaveQuote} busy={!!busy} projectId={active.id} projectName={active.name} />
               <BrandCard />
             </>
           )}

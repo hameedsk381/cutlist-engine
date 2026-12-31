@@ -18,17 +18,19 @@ interface Props {
   designNotes?: string[];
   /** Extra cards (edge banding, quote) shown above the downloads. */
   tools?: ReactNode;
+  /** True once every board thickness in the plan has its own price. */
+  boardsPriced?: boolean;
   onBackToParts?: () => void;
   onForce: () => void;
   error: string | null;
 }
 
 /** Engine findings rewritten in workshop language; null hides one the user has already dealt with. */
-function plain(issue: string): string | null {
+function plain(issue: string, boardsPriced: boolean): string | null {
   if (issue.startsWith('No structural')) return null;
   if (issue.includes('micro-parts')) return null;
   const sheets = issue.match(/own sheets \(([^)]+)\)/);
-  if (sheets) return `Parts in another thickness (${sheets[1].replace(/mm/g, ' mm')}) are on their own sheets, priced the same as the main sheet. The real cost may be lower.`;
+  if (sheets) return `Parts in another thickness (${sheets[1].replace(/mm/g, ' mm')}) are on their own sheets${boardsPriced ? '.' : ', priced the same as the main sheet until you enter their price under "Quote for your customer".'}`;
   if (issue.includes('not flat panels')) return 'Some items in the design are not flat boards (handles, legs, decoration) and are not in this plan.';
   if (issue.includes('inferred by pairing')) return 'Some parts were worked out from loose faces, not solid boards. Measure them before cutting.';
   if (issue.includes('confidence')) return 'We could not measure every part cleanly, so some sizes may be wrong.';
@@ -37,7 +39,7 @@ function plain(issue: string): string | null {
   return issue;
 }
 
-export default function Dashboard({ result, finalized, designNotes = [], tools, onBackToParts, onForce, error }: Props) {
+export default function Dashboard({ result, finalized, designNotes = [], tools, boardsPriced = false, onBackToParts, onForce, error }: Props) {
   const [sheetIndex, setSheetIndexRaw] = useState(0);
   const [showCuts, setShowCuts] = useState(false);
   const [activeCut, setActiveCut] = useState<number | null>(null);
@@ -79,7 +81,7 @@ export default function Dashboard({ result, finalized, designNotes = [], tools, 
   };
 
   const fix = result.model_fix_report;
-  const findings = (fix?.issues || []).map(plain).filter((x): x is string => !!x);
+  const findings = (fix?.issues || []).map(issue => plain(issue, boardsPriced)).filter((x): x is string => !!x);
   const advice = result.ai_advice && !result.ai_advice.includes('temporarily unavailable') ? result.ai_advice : null;
 
   /* ---------- Blocked: the design needs fixing first ---------- */

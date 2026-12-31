@@ -43,6 +43,8 @@ class ProcessConfig:
     min_board_confidence: float = 0.3
     """Individual board confidence floor. Boards below this are discarded as false positives."""
     sheet_cost: float = 3500.0
+    sheet_prices: dict[str, float] = field(default_factory=dict)
+    """Price of one sheet for boards of another thickness, keyed "6mm". Others use `sheet_cost`."""
     currency: str = "INR"
     candidate_sheet_sizes: tuple[tuple[str, float, float, float], ...] = ()
     overrides: dict[str, dict[str, Any]] = field(default_factory=dict)
@@ -509,7 +511,7 @@ def _resolve_materials(boards: list[Board], config: ProcessConfig) -> dict[str, 
                 thickness=own[0] if own else (config.material_thickness or 18.0),
                 sheet_width=config.sheet_width,
                 sheet_height=config.sheet_height,
-                sheet_cost=config.sheet_cost,
+                sheet_cost=config.sheet_cost if name == _DEFAULT_MATERIAL else config.sheet_prices.get(name, config.sheet_cost),
                 currency=config.currency,
             )
     return registry
@@ -687,10 +689,10 @@ def _build_model_fix_report(
     if auto_materials:
         issues.append(
             f"Parts with a different thickness were nested on their own sheets ({', '.join(auto_materials)}) "
-            "using the default sheet size and cost."
+            "using the default sheet size."
         )
         recommendations.append(
-            "Add these thicknesses to the materials file to set their real sheet size and cost."
+            "Check the sheet size and price of these thicknesses."
         )
 
     passes = extraction.confidence >= threshold and board_count > 0

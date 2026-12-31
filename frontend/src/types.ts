@@ -224,6 +224,19 @@ export interface SaaSProjectDetail extends SaaSProject {
   result?: ProcessResult;
   settings?: { overrides: PartOverrides; quote: QuoteInput | null };
   quote_totals?: QuoteTotals | null;
+  board_prices?: BoardPrice[];
+}
+
+/** One kind of board in a plan and what one sheet of it costs. */
+export interface BoardPrice {
+  /** "default" for the main board, otherwise the thickness, such as "6mm". */
+  key: string;
+  thickness: number | null;
+  /** Sheets to buy; pieces from the offcut shelf are not counted. */
+  sheets: number;
+  price: number;
+  /** false: no price was entered, so the main board's price is assumed. */
+  priced: boolean;
 }
 
 export interface EdgeBandingSummary {

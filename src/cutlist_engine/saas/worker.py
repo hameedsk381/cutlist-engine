@@ -9,6 +9,7 @@ import json
 import logging
 import shutil
 import time
+from dataclasses import replace
 from pathlib import Path
 
 from ..dxf_export import write_sheets_dxf_zip
@@ -61,8 +62,9 @@ def run_job(project: Project) -> dict:
     )
     write_sheet_layout_html(
         out_dir / "sheet_layout.html",
-        result.sheets, result.material_summary, result.boards,
-        result.model_fix_report, result.sheet_size_options,
+        # No prices on the workshop's page: they can change after the plan is made.
+        result.sheets, replace(result.material_summary, sheet_cost=0.0), result.boards,
+        result.model_fix_report,
     )
 
     if not gated:
