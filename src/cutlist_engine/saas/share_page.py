@@ -8,6 +8,8 @@ from __future__ import annotations
 import html
 from datetime import datetime
 
+from .quote_pdf import area_label
+
 _BRAND = """
 :root { color-scheme: light; }
 * { box-sizing: border-box; }
@@ -91,16 +93,25 @@ def render_share_page(
 
     if quote:
         # A client sees the price, not the workshop's costs or margin.
+        by_area = quote.get("pricing") == "area"
+        price_note = (
+            f"{quote.get('area_sqft', 0):g} sq ft of front area" if by_area
+            else "material, edge banding, hardware and labour"
+        )
+        area_list = "".join(
+            f"<li>{e(area_label(a, quote.get('currency', currency)))}</li>" for a in quote.get("areas") or []
+        ) if by_area else ""
         price_card = (
             f'<div class="card"><div class="k">Quote total</div>'
             f'<div class="v num">{e(_fmt_money(quote.get("total"), quote.get("currency", currency)))}</div>'
-            f'<div class="s">material, edge banding, hardware and labour</div></div>'
+            f'<div class="s">{price_note}</div></div>'
         )
         quote_block = ""
-        if quote.get("customer") or quote.get("note"):
+        if quote.get("customer") or quote.get("note") or area_list:
             quote_block = (
                 "<section><h2>Quote</h2>"
                 + (f"<p><strong>For:</strong> {e(quote['customer'])}</p>" if quote.get("customer") else "")
+                + (f"<ul>{area_list}</ul>" if area_list else "")
                 + (f"<p>{e(quote['note'])}</p>" if quote.get("note") else "")
                 + "</section>"
             )

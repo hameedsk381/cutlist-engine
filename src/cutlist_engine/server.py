@@ -774,6 +774,7 @@ def _serialize_result(result) -> dict[str, Any]:
         "rejected_boards": [b.id for b in result.rejected_boards],
         "oversize_parts": [_board_payload(b) for b in result.oversize_boards],
         "edge_banding": edge_banding_summary(result.boards),
+        "model_size": list(result.model_size) if getattr(result, "model_size", None) else None,
     }
     payload["model_problems"] = find_problems(payload)
     return payload

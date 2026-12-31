@@ -533,6 +533,10 @@ table.cut .qty { font-weight: 800; font-size: 17px; }
 .tone-warn { color: var(--warn); }
 .tone-danger { color: var(--danger); }
 .tone-muted { color: var(--text-2); }
+.area-row { display: grid; grid-template-columns: minmax(0, 1fr) 44px; gap: 6px 8px; align-items: center; padding-bottom: 10px; border-bottom: 1px solid var(--border); }
+.area-row > .btn { padding: 0; min-width: 44px; }
+.area-numbers { grid-column: 1 / -1; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; align-items: end; }
+.area-sum { grid-column: 1 / -1; }
 .quote-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 12px; }
 .quote-grid .input-row .input { max-width: none; }
 table.quote-lines tbody tr { cursor: default; }

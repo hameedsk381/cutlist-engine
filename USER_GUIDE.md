@@ -89,6 +89,16 @@ Open **Quote for your customer**, fill in labour, hardware, margin and the custo
 - **Write names and notes in English letters.** The PDF cannot print Hindi yet; if the customer name or a note has Hindi letters the download stops and says which field.
 - If the 3D model has problems, a warning sits above the button. Fix them before you send a price.
 
+### Price by front area (rate per sq ft)
+
+In **Quote for your customer**, choose **Rate per sq ft of front** to price the job the way built-in furniture is usually sold: height × width of the unit as you face it, times your rate.
+
+- The size of the front is filled in from the 3D model, taking the smallest side as the depth. **Check it.** It is wrong for a unit that is deeper than it is wide or tall, and one box around an L-shaped kitchen is not its front area, so add a row for each wall. Plans made before this feature have no size until you re-run them.
+- Add rows for units with their own rate, such as a loft.
+- Fill in labour, hardware and other costs as well. The table then shows what the rate leaves you after costs, in rupees and as a percentage of your costs, and turns red if the rate loses money.
+- The PDF and the shared link show the customer each front area, its rate and the total. Your costs and margin stay hidden. **Show a price breakdown** has no effect on this kind of quote.
+- With **Costs plus margin**, a line under the total shows what your price works out to per sq ft, so you can compare it with the going rate.
+
 ### Material order list
 
 Open **Material order list** on a finished plan to see what to buy: board sheets by thickness, laminate, edge tape and hardware. It has no prices, so you can send it to a dealer as it is. Press **Copy as a message** to paste it into a chat, or **Download for Excel (CSV)**.

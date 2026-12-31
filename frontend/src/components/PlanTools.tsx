@@ -1,9 +1,9 @@
 import { useMemo, useState } from 'react';
 import { t, tf } from '../i18n';
-import { ChevronRight, FileDown, LoaderCircle, Receipt, Ruler } from 'lucide-react';
+import { ChevronRight, FileDown, LoaderCircle, Plus, Receipt, Ruler, X } from 'lucide-react';
 import { tidyName } from '../format';
 import { downloadQuotePdf, friendlyError } from '../api';
-import type { PartOverrides, ProcessResult, QuoteInput, QuoteTotals } from '../types';
+import type { FrontArea, PartOverrides, ProcessResult, QuoteInput, QuoteTotals } from '../types';
 
 type Choice = 'none' | 'front' | 'long' | 'all';
 
@@ -162,10 +162,23 @@ interface QuoteProps {
   projectName?: string;
 }
 
-const EMPTY: QuoteInput = { labour: 0, hardware: 0, other: 0, edge_band_rate: 0, margin_percent: 0, customer: '', note: '' };
+const EMPTY: QuoteInput = { labour: 0, hardware: 0, other: 0, edge_band_rate: 0, margin_percent: 0, customer: '', note: '', pricing: 'cost', areas: [] };
+
+const sqft = (a: FrontArea) => Math.round((a.width * a.height) / (304.8 * 304.8) * 100) / 100;
+
+/** The unit's face, guessed from the model: depth is taken to be its smallest side. */
+function measuredFront(result: ProcessResult): FrontArea | null {
+  if (!result.model_size) return null;
+  const [x, y, z] = result.model_size.map(Math.round);
+  const depth = Math.min(x, y, z);
+  // Width runs along x in models drawn facing front, whichever way is up.
+  const [width, height] = depth === x ? [y, z] : [x, depth === y ? z : y];
+  return width > 0 && height > 0 ? { name: '', width, height, rate: 0 } : null;
+}
 
 export function QuoteCard({ result, saved, totals, onSave, busy, projectId, projectName = 'quote' }: QuoteProps) {
-  const [quote, setQuote] = useState<QuoteInput>(saved || EMPTY);
+  const measured = useMemo(() => measuredFront(result), [result]);
+  const [quote, setQuote] = useState<QuoteInput>({ ...EMPTY, ...saved });
   const [withParts, setWithParts] = useState(false);
   const [pdfBusy, setPdfBusy] = useState(false);
   const [pdfError, setPdfError] = useState<string | null>(null);
@@ -190,9 +203,22 @@ export function QuoteCard({ result, saved, totals, onSave, busy, projectId, proj
   const tapeM = result.edge_banding?.total_m || 0;
   const tape = tapeM * quote.edge_band_rate;
   const subtotal = material + tape + quote.labour + quote.hardware + quote.other;
-  const total = subtotal * (1 + quote.margin_percent / 100);
+  const byArea = quote.pricing === 'area';
+  const areas = quote.areas || [];
+  const areaTotal = areas.reduce((sum, a) => sum + Math.round(sqft(a) * a.rate), 0);
+  const total = byArea ? areaTotal : subtotal * (1 + quote.margin_percent / 100);
+  const margin = total - subtotal;
+  // Costs per sq ft of front: from the areas typed in, or the measured front while there are none.
+  const frontSqft = (areas.length ? areas : measured ? [measured] : []).reduce((sum, a) => sum + sqft(a), 0);
+  const areasReady = areas.length > 0 && areas.every(a => a.width > 0 && a.height > 0 && a.rate > 0);
   const num = (v: string) => { const n = parseFloat(v); return Number.isFinite(n) && n >= 0 ? n : 0; };
   const set = (patch: Partial<QuoteInput>) => setQuote(q => ({ ...q, ...patch }));
+  const setArea = (index: number, patch: Partial<FrontArea>) =>
+    set({ areas: areas.map((a, i) => (i === index ? { ...a, ...patch } : a)) });
+  const priceBy = (pricing: 'cost' | 'area') =>
+    set({ pricing, areas: pricing === 'area' && !areas.length ? [measured || { name: '', width: 0, height: 0, rate: 0 }] : areas });
+  // Half-filled rows are fine while the price comes from costs; they are just not kept.
+  const toSave = (): QuoteInput => (byArea ? quote : { ...quote, areas: areas.filter(a => a.width > 0 && a.height > 0) });
 
   const amount = (id: string, label: string, key: 'labour' | 'hardware' | 'other' | 'edge_band_rate', affix = '₹') => (
     <div className="field">
@@ -208,19 +234,52 @@ export function QuoteCard({ result, saved, totals, onSave, busy, projectId, proj
     <details className="more card" open={open} onToggle={e => setOpen(e.currentTarget.open)}>
       <summary><Receipt size={18} /> {t('Quote for your customer')}{totals ? ` · ${money(totals.total)}` : ''}</summary>
       <div className="stack" style={{ marginTop: 8 }}>
-        <p className="small muted">{t('Your customer sees only the total on the shared link, never your costs or margin.')}</p>
+        <p className="small muted">{byArea
+          ? t('Your customer sees each front area, its rate and the total, never your costs or margin.')
+          : t('Your customer sees only the total on the shared link, never your costs or margin.')}</p>
+        <div className="field">
+          <span className="field-label" id="q-pricing">{t('Set the price by')}</span>
+          <div className="chips" role="group" aria-labelledby="q-pricing">
+            <button type="button" className="chip" aria-pressed={!byArea} onClick={() => priceBy('cost')}>{t('Costs plus margin')}</button>
+            <button type="button" className="chip" aria-pressed={byArea} onClick={() => priceBy('area')}>{t('Rate per sq ft of front')}</button>
+          </div>
+        </div>
+        {byArea && (
+          <div className="stack" style={{ gap: 10 }}>
+            <p className="small muted">{t('Front area is the height × width of the unit as you face it. Check the size below. Add a row for each wall of an L-shaped kitchen, or for a loft with its own rate.')}</p>
+            {areas.map((a, i) => (
+              <div key={i} className="area-row">
+                <input className="input" maxLength={80} aria-label={t('What it is')} placeholder={t('Example: Wardrobe')} value={a.name} onChange={e => setArea(i, { name: e.target.value })} />
+                <button type="button" className="btn btn-ghost" aria-label={`${t('Remove')} ${a.name || i + 1}`} disabled={areas.length === 1} onClick={() => set({ areas: areas.filter((_, n) => n !== i) })}><X size={18} /></button>
+                <div className="area-numbers">
+                  {([['width', 'Width (mm)'], ['height', 'Height (mm)'], ['rate', 'Rate per sq ft']] as const).map(([key, label]) => (
+                    <div key={key} className="field">
+                      <label htmlFor={`q-area-${i}-${key}`} className="small">{t(label)}</label>
+                      <input id={`q-area-${i}-${key}`} className="input num" type="number" inputMode="decimal" min={0} value={a[key] || ''} onChange={e => setArea(i, { [key]: num(e.target.value) })} />
+                    </div>
+                  ))}
+                </div>
+                <span className="small muted num area-sum">{sqft(a).toFixed(2)} {t('sq ft')}{a.rate > 0 && ` · ${money(Math.round(sqft(a) * a.rate))}`}</span>
+              </div>
+            ))}
+            <button type="button" className="btn btn-ghost" style={{ alignSelf: 'flex-start' }} onClick={() => set({ areas: [...areas, { name: '', width: 0, height: 0, rate: areas[areas.length - 1]?.rate || 0 }] })}>
+              <Plus size={18} /> {t('Add a front area')}
+            </button>
+            <strong>{t('Your costs, to see what the rate leaves you')}</strong>
+          </div>
+        )}
         <div className="quote-grid">
           {amount('q-labour', 'Labour', 'labour')}
           {amount('q-hardware', 'Hardware', 'hardware')}
           {amount('q-other', 'Other costs', 'other')}
           {amount('q-tape', 'Tape price per metre', 'edge_band_rate')}
-          <div className="field">
+          {!byArea && <div className="field">
             <label htmlFor="q-margin">{t('Your margin')}</label>
             <div className="input-row">
               <input id="q-margin" className="input num" type="number" inputMode="decimal" min={0} max={500} value={quote.margin_percent || ''} onChange={e => set({ margin_percent: num(e.target.value) })} />
               <span className="input-affix">%</span>
             </div>
-          </div>
+          </div>}
         </div>
         <div className="field">
           <label htmlFor="q-customer">{t('Customer name')}</label>
@@ -238,13 +297,30 @@ export function QuoteCard({ result, saved, totals, onSave, busy, projectId, proj
             {quote.labour > 0 && <tr><td>{t('Labour')}</td><td className="num">{money(quote.labour)}</td></tr>}
             {quote.hardware > 0 && <tr><td>{t('Hardware')}</td><td className="num">{money(quote.hardware)}</td></tr>}
             {quote.other > 0 && <tr><td>{t('Other')}</td><td className="num">{money(quote.other)}</td></tr>}
-            {quote.margin_percent > 0 && <tr><td>Margin ({quote.margin_percent}%)</td><td className="num">{money(total - subtotal)}</td></tr>}
+            {byArea && <tr><td>{t('Your costs')}</td><td className="num">{money(subtotal)}</td></tr>}
+            {byArea && total > 0 && (
+              <tr style={margin < 0 ? { color: 'var(--danger)' } : undefined}>
+                <td>{margin < 0 ? t('Loss at this rate') : t('Left for you')}{subtotal > 0 && ` (${Math.round(margin / subtotal * 100)}%)`}</td>
+                <td className="num">{money(margin)}</td>
+              </tr>
+            )}
+            {!byArea && quote.margin_percent > 0 && <tr><td>Margin ({quote.margin_percent}%)</td><td className="num">{money(total - subtotal)}</td></tr>}
             <tr className="quote-total"><td><strong>{t('Quote total')}</strong></td><td className="num"><strong>{money(total)}</strong></td></tr>
           </tbody>
         </table>
+        {frontSqft > 0 && subtotal > 0 && (
+          <p className="small muted">
+            {byArea
+              ? tf('Your costs come to {cost} per sq ft of front.', { cost: money(subtotal / frontSqft) })
+              : tf('This price is {price} per sq ft of front ({area} sq ft); your costs are {cost}.', { price: money(total / frontSqft), area: frontSqft.toFixed(1), cost: money(subtotal / frontSqft) })}
+          </p>
+        )}
+        {byArea && (quote.labour === 0 || quote.hardware === 0) && (
+          <p className="small" style={{ color: 'var(--warn)' }}>{t('Labour or hardware is still zero, so your real margin is smaller than shown.')}</p>
+        )}
 
         <div className="row">
-          <button type="button" className="btn btn-primary" style={{ flex: 1 }} disabled={busy} onClick={() => onSave(quote)}>
+          <button type="button" className="btn btn-primary" style={{ flex: 1 }} disabled={busy || (byArea && !areasReady)} onClick={() => onSave(toSave())}>
             {t('Save quote')} <ChevronRight size={18} />
           </button>
           {saved && <button type="button" className="btn btn-ghost" disabled={busy} onClick={() => { setQuote(EMPTY); onSave(null); }}>{t('Remove')}</button>}

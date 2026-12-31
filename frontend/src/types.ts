@@ -168,6 +168,8 @@ export interface ProcessResult {
   sheet_size_options?: unknown[];
   rejected_boards?: string[];
   edge_banding?: EdgeBandingSummary;
+  /** Overall x, y, z size in mm. Missing on plans made before it was measured. */
+  model_size?: [number, number, number] | null;
 }
 
 export interface ReviewDecisions {
@@ -241,6 +243,17 @@ export interface QuoteInput {
   margin_percent: number;
   customer: string;
   note: string;
+  /** cost: costs plus a margin. area: a rate per sq ft of front. Missing on older quotes, which are "cost". */
+  pricing?: 'cost' | 'area';
+  areas?: FrontArea[];
+}
+
+/** One unit's front (height x width of its face), in mm, with the client's rate per sq ft. */
+export interface FrontArea {
+  name: string;
+  width: number;
+  height: number;
+  rate: number;
 }
 
 /** Studio details printed on the client's PDF quote. */

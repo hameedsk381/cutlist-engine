@@ -74,6 +74,8 @@ class ProcessResult:
     """Parts longer than any sheet. Left out of the plan and reported, not nested."""
     kerf: float = 3.0
     """Saw blade width the sheets were nested with; the cut sequence needs it."""
+    model_size: tuple[float, float, float] | None = None
+    """Overall (x, y, z) size in mm of the solids the boards came from."""
 
 
 # -----------------------------------------------------------------------------
@@ -221,6 +223,24 @@ def process_triangles(triangles: list[Triangle], config: ProcessConfig) -> Proce
         rejected_boards=rejected,
         oversize_boards=oversize,
         kerf=config.kerf,
+        model_size=_model_size(triangles, boards + oversize),
+    )
+
+
+def _model_size(triangles: Iterable[Triangle], boards: list[Board]) -> tuple[float, float, float] | None:
+    """Overall size of the furniture. Handles, people and walls that gave no board are left out
+    when the model names its solids; otherwise everything in the file is measured."""
+    if not boards:
+        return None
+    names = {name for board in boards for name in board.source_objects}
+    points = [v for t in triangles if t.source_object in names for v in t.vertices]
+    if not points:
+        points = [v for t in triangles for v in t.vertices]
+    if not points:
+        return None
+    return tuple(
+        round(max(axis) - min(axis), 1)
+        for axis in ([p.x for p in points], [p.y for p in points], [p.z for p in points])
     )
 
 

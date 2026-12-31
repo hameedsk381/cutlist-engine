@@ -120,6 +120,15 @@ def plan_facts(summary: dict[str, Any], quote_totals: dict[str, Any] | None = No
             + (f" Customer: {q['customer']}." if q.get("customer") else "")
             + (f" Note: {q['note']}." if q.get("note") else "")
         )
+        if q.get("pricing") == "area":
+            fronts = "; ".join(
+                f"{a.get('name') or 'front area'} {a['width']:g} x {a['height']:g} mm = {a['sqft']:g} sq ft at {a['rate']:g}"
+                for a in q.get("areas") or []
+            )
+            lines.append(
+                f"The quote is PRICED BY FRONT AREA: {fronts}. The total is area times rate, so a margin percent "
+                "has no effect. Rates and areas are changed in the quote card, not from here."
+            )
     else:
         lines.append("QUOTE: none saved.")
 
@@ -322,7 +331,8 @@ def resolve_actions(
                     quote[target] = value
                     changed.append(f"{label} {value:g}")
             margin = _number(action.get("margin_percent"))
-            if margin is not None and 0 <= margin <= 500:
+            # Priced by front area, the margin is what the rate leaves: setting it would change nothing.
+            if margin is not None and 0 <= margin <= 500 and quote.get("pricing") != "area":
                 quote["margin_percent"] = margin
                 changed.append(f"margin {margin:g}%")
             for field in ("customer", "note"):

@@ -2,7 +2,8 @@
 
 A client sees a price, never the workshop's costs or margin. With the breakdown on, the
 price is split into a few lines (material, hardware, labour, other) with the margin spread
-across them, so the lines add up to the total and the margin is not shown.
+across them, so the lines add up to the total and the margin is not shown. A quote priced by
+front area prints each area with its rate instead, whatever the breakdown setting says.
 
 All money is rounded to whole rupees here, once, so every line and total on the page agree.
 Text is drawn in a standard PDF font, which covers Western letters only (see brand.printable).
@@ -46,6 +47,15 @@ def money(value: float | int, currency: str = "INR") -> str:
     return f"{currency} {'-' if number < 0 else ''}{digits}"
 
 
+def _rate(value: float, currency: str) -> str:
+    return money(value, currency) if value == int(value) else f"{currency} {value:,.2f}"
+
+
+def area_label(area: dict[str, Any], currency: str) -> str:
+    return (f"{area.get('name') or 'Front area'}: {area['width']:g} x {area['height']:g} mm, "
+            f"{area['sqft']:g} sq ft at {_rate(area['rate'], currency)} per sq ft")
+
+
 def price_lines(totals: dict[str, Any], breakdown: bool, tax_percent: float) -> dict[str, Any]:
     """What the client sees: optional lines that add up to the total, then tax and the grand total.
 
@@ -53,7 +63,10 @@ def price_lines(totals: dict[str, Any], breakdown: bool, tax_percent: float) -> 
     """
     total = int(round(float(totals.get("total") or 0)))
     lines: list[tuple[str, int]] = []
-    if breakdown:
+    if totals.get("pricing") == "area":
+        currency = totals.get("currency") or "INR"
+        lines = [(area_label(a, currency), a["amount"]) for a in totals.get("areas") or []]
+    elif breakdown:
         parts = [
             ("Material and edge banding", float(totals.get("material") or 0) + float(totals.get("edge_banding") or 0)),
             ("Hardware", float(totals.get("hardware") or 0)),
@@ -136,7 +149,9 @@ def build_quote_pdf(
 ) -> bytes:
     """Render the quote. Raises ValueError if the project name or quote text cannot be printed."""
     for label, text in (("project name", project_name), ("customer name", quote.get("customer", "")),
-                        ("note", quote.get("note", ""))):
+                        ("note", quote.get("note", "")),
+                        *(("name of a front area", a.get("name", "")) for a in totals.get("areas") or []
+                          if totals.get("pricing") == "area")):
         if not printable(text or ""):
             raise ValueError(f"The {label} has characters the PDF cannot print yet. Write it with English letters.")
 
