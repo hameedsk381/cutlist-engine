@@ -548,6 +548,7 @@ table.cut .qty { font-weight: 800; font-size: 17px; }
 .job-line-fields label { display: block; }
 .job-line-foot { grid-column: 1 / -1; }
 .job-add { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 8px; }
+.version-row { border: 1.5px solid var(--border); border-radius: 10px; padding: 10px 12px; display: grid; gap: 4px; }
 .quote-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 12px; }
 .quote-grid .input-row .input { max-width: none; }
 table.quote-lines tbody tr { cursor: default; }

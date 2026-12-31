@@ -102,6 +102,19 @@ Press **Client jobs** at the top of the projects page. A job holds one client's 
 - If a whole home and one of its units are both in the job, a warning says it is counted twice.
 - Planning the units together saves board but does not change the client's price: that comes from each unit's own quote.
 
+### Client approval
+
+When a job's quote is ready, press **Send version 1 for approval**. That fixes the price, tax, terms and note exactly as they are, and your client's link shows that version from then on.
+
+- **Your client** opens the link, types their name and presses **Approve**, or asks for a change and says what. You see who answered, when, and what they wrote. You also get an email if the server is set up to send mail.
+- **Edit the job freely.** Nothing you change reaches the client until you send another version. A new version replaces one that is still waiting.
+- **Changes become priced extras.** After an approval, the next version shows the client what is new, changed or removed since the version they approved, and what it does to the total. The approved version stays agreed until they approve the new one.
+- **A version runs out** after the number of days in your studio details. The client can no longer approve it then, so send it again.
+- **Take it back** if you sent a mistake. An approved version cannot be taken back.
+- Each version has its own PDF. The PDF of an approved one says who approved it and when.
+- **What this proves:** the client's name is what they typed, and anyone with the link could type it. It is a clear dated record, not a verified signature. For a large order, get a signed PDF as well.
+- Turning the link off stops the client from opening or approving anything. Your record of versions stays.
+
 ### Whole home
 
 Plan a kitchen, wardrobes and other units as one job. Finish each unit as its own project first, then press **Whole home** on the projects page, tick the units, say how many of each and what to call them, and press **Plan units together**.

@@ -3,7 +3,7 @@ from __future__ import annotations
 
 from datetime import datetime, timezone
 
-from sqlalchemy import Boolean, DateTime, ForeignKey, Integer, String, Text
+from sqlalchemy import Boolean, DateTime, ForeignKey, Integer, String, Text, UniqueConstraint
 from sqlalchemy.orm import Mapped, mapped_column, relationship
 
 from .db import Base
@@ -100,6 +100,30 @@ class ClientJob(Base):
     updated_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=utcnow, onupdate=utcnow)
 
     user: Mapped[User] = relationship(back_populates="client_jobs")
+    versions: Mapped[list["QuoteVersion"]] = relationship(
+        back_populates="job", cascade="all, delete-orphan"
+    )
+
+
+class QuoteVersion(Base):
+    """A fixed copy of a client job's quote and the client's decision on it (see approval.py)."""
+    __tablename__ = "quote_versions"
+    __table_args__ = (UniqueConstraint("job_id", "number"),)
+
+    id: Mapped[int] = mapped_column(primary_key=True)
+    job_id: Mapped[int] = mapped_column(ForeignKey("client_jobs.id"), index=True)
+    number: Mapped[int] = mapped_column(Integer)
+    snapshot_json: Mapped[str] = mapped_column(Text)
+    """What the client agrees to. Never changed after it is sent."""
+    status: Mapped[str] = mapped_column(String(16), default="sent")
+    """sent | changes | approved | replaced | withdrawn"""
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=utcnow)
+    decided_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
+    decided_by: Mapped[str | None] = mapped_column(String(120), nullable=True)
+    """The name the client typed. The link is the only proof of who they are."""
+    message: Mapped[str | None] = mapped_column(Text, nullable=True)
+
+    job: Mapped[ClientJob] = relationship(back_populates="versions")
 
 
 class ApiKey(Base):

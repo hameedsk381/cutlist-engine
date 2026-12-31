@@ -7,6 +7,8 @@ import {
 } from '../api';
 import type { ClientJob, ClientJobData, ClientJobSummary, JobItem, JobRoom, JobUnit, PricedLine, SaaSProject } from '../types';
 import { ClientLink } from './ClientLink';
+import { ApprovalPanel } from './ApprovalPanel';
+import { VERSION_STATUS } from '../format';
 
 interface Props {
   projects: SaaSProject[];
@@ -62,7 +64,7 @@ export default function JobsView({ projects, openId, onOpenIdChange, onOpenProje
     finally { setBusy(false); }
   };
   const remove = async (job: ClientJobSummary) => {
-    if (!window.confirm(tf('Delete the job "{name}"? Its quote and client link are removed. Your cutting projects are kept.', { name: job.name }))) return;
+    if (!window.confirm(tf('Delete the job "{name}"? Its quote, client link and approvals are removed for good. Your cutting projects are kept.', { name: job.name }))) return;
     try { await deleteClientJob(job.id); await refresh(); } catch (err) { setError(friendlyError(err, t('Could not delete the job.'))); }
   };
 
@@ -84,6 +86,7 @@ export default function JobsView({ projects, openId, onOpenIdChange, onOpenProje
               <p className="muted small">{[job.client, tf('{count} rooms', { count: job.rooms })].filter(Boolean).join(' · ')}</p>
             </div>
             <div className="spacer" />
+            {job.status && <span className={`small tone-${VERSION_STATUS[job.status].tone}`}><strong>{t(VERSION_STATUS[job.status].label)}</strong></span>}
             {job.missing > 0
               ? <span className="small" style={{ color: 'var(--warn)' }}>{tf('{count} without a price', { count: job.missing })}</span>
               : job.total !== null && <strong className="num">{money(job.total)}</strong>}
@@ -247,8 +250,12 @@ function JobEditor({ id, projects, onBack, onOpenProject }: EditorProps) {
                 <FileDown size={18} /> {t('Download PDF quote')}
               </button>
             )}
+            {(complete || job.approval.versions.length > 0) && <ApprovalPanel job={job} onJob={setJob} />}
             <ClientLink
-              url={job.share_url} warning={complete ? null : t('The quote is not complete, so the link shows no price.')}
+              description={job.approval.client_sees === null ? undefined : tf(job.approval.client_sees === job.approval.approved_number
+                ? 'Your client sees version {n}, which they approved.'
+                : 'Your client sees version {n}, which stays fixed, and can approve it or ask for a change.', { n: job.approval.client_sees })}
+              url={job.share_url} warning={job.approval.client_sees !== null ? null : job.approval.versions.length > 0 ? t('You took the last version back, so the link shows no price.') : complete ? null : t('The quote is not complete, so the link shows no price.')}
               onMake={async () => (await shareClientJob(id)).share_url} onTurnOff={() => unshareClientJob(id)}
               onUrl={share_url => setJob(j => (j ? { ...j, share_url } : j))}
             />

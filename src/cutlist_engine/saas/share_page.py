@@ -29,7 +29,14 @@ tr.room td { font-weight:800; padding-top:20px; }
 tr.total td { font-weight:800; font-size:20px; border-bottom:0; border-top:2px solid var(--accent); }
 .text { white-space:pre-line; margin:0; overflow-wrap:anywhere; } ul { margin:0; padding-left:20px; }
 .foot { text-align:center; color:#4d5868; font-size:12px; margin-top:18px; }
-@media print { body { background:#fff; } .page { padding:0; max-width:none; } .paper { border:0; } }
+.box { border:1.5px solid #cfcabd; border-radius:10px; padding:12px 14px; margin-top:14px; }
+.box.ok { border-color:#15803d; background:#eefaf1; } .box.warn { border-color:#b45309; background:#fff6e6; }
+form label { display:block; font-weight:600; font-size:14px; margin:12px 0 4px; }
+form input, form textarea { width:100%; font:inherit; padding:12px; border:1.5px solid #b9b5a8; border-radius:10px; }
+button { font:inherit; font-weight:700; padding:13px 18px; border-radius:10px; border:1.5px solid #1c2430; background:#fff; color:#1c2430; margin-top:12px; cursor:pointer; }
+button.go { width:100%; background:#14532d; border-color:#14532d; color:#fff; font-size:17px; }
+summary { cursor:pointer; font-weight:600; margin-top:18px; padding:6px 0; }
+@media print { .noprint { display:none; } body { background:#fff; } .page { padding:0; max-width:none; } .paper { border:0; } }
 """
 
 
@@ -46,7 +53,7 @@ def render_missing() -> str:
     return _document("Link not available", "<h1>This link is not available</h1><p>Please ask your designer for a new one.</p>")
 
 
-def _rupees(value: float, currency: str) -> str:
+def rupees(value: float, currency: str) -> str:
     text = money(value, currency)
     return text.replace("INR ", "₹", 1) if currency == "INR" else text
 
@@ -66,9 +73,11 @@ def _studio(brand: dict[str, Any], logo_png: bytes | None) -> str:
 
 def render_share_page(
     *, project_name: str, brand: dict[str, Any], logo_png: bytes | None = None,
-    summary: dict[str, Any] | None = None, totals: dict[str, Any] | None = None,
+    summary: dict[str, Any] | None = None, totals: dict[str, Any] | None = None, above: str = "", below: str = "",
 ) -> str:
-    """`summary` is None while there is no finished plan; `totals` is None when no quote is saved."""
+    """`summary` is None while there is no finished plan; `totals` is None when no quote is saved.
+
+    `above` and `below` are ready-made html around the price (see approval.py)."""
     e = html.escape
     out = [_studio(brand, logo_png)]
     if totals and totals.get("customer"):
@@ -76,6 +85,7 @@ def render_share_page(
     else:
         out.append(f'<h1 class="for">{e(project_name)}</h1>')
 
+    out.append(above)
     units = ((summary or {}).get("home") or {}).get("units") or []
     if units:
         listed = "".join(f"<li>{e(u['name'])}{f' × {u_n}' if (u_n := u['quantity']) > 1 else ''}</li>" for u in units)
@@ -97,12 +107,13 @@ def render_share_page(
             rows.append((f"{brand.get('tax_name') or 'Tax'} {float(brand['tax_percent']):g}%", priced["tax"], ""))
         rows.append(("Total (including tax)" if priced["tax"] else "Total", priced["grand"], ' class="total"'))
         cells = "".join(f'<tr class="room"><td colspan="2">{e(label)}</td></tr>' if amount is None else
-                        f'<tr{style}><td>{e(label)}</td><td class="amount">{e(_rupees(amount, currency))}</td></tr>'
+                        f'<tr{style}><td>{e(label)}</td><td class="amount">{e(rupees(amount, currency))}</td></tr>'
                         for label, amount, style in rows)
         out.append(f"<h2>Price</h2><table><tbody>{cells}</tbody></table>")
         if totals.get("note"):
             out.append(f'<h2>Notes</h2><p class="text">{e(totals["note"])}</p>')
         if brand.get("terms"):
             out.append(f'<h2>Terms</h2><p class="text">{e(brand["terms"])}</p>')
+    out.append(below)
     return _document(project_name, "".join(out), brand.get("accent") or "#0f766e").replace(
         "</div></div></body>", '</div><p class="foot">Prepared with CutList</p></div></body>')

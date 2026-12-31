@@ -153,11 +153,11 @@ class _NumberedCanvas(pdfcanvas.Canvas):
 def build_quote_pdf(
     *, project_name: str, quote_number: str, created_at, summary: dict[str, Any], totals: dict[str, Any],
     quote: dict[str, Any], brand: dict[str, Any], logo_png: bytes | None = None, include_parts: bool = False,
-    now: datetime | None = None,
+    now: datetime | None = None, approval: str = "",
 ) -> bytes:
     """Render the quote. Raises ValueError if the project name or quote text cannot be printed."""
     for label, text in (("project name", project_name), ("customer name", quote.get("customer", "")),
-                        ("note", quote.get("note", "")),
+                        ("note", quote.get("note", "")), ("name of the person who approved", approval),
                         *(("name of a front area", a.get("name", "")) for a in totals.get("areas") or []
                           if totals.get("pricing") == "area"),
                         *((f'line "{label[:40]}"', label) for label, _ in totals.get("lines") or []),
@@ -222,6 +222,9 @@ def build_quote_pdf(
         story += [Paragraph("PREPARED FOR", small), Paragraph(esc(quote["customer"]), ParagraphStyle(
             "cust", parent=base, fontName="Helvetica-Bold", fontSize=11.5, leading=15)), Spacer(1, 6)]
     story += [Paragraph(esc(project_name), h_project)]
+
+    if approval:
+        story += [Spacer(1, 4), Paragraph(f"<b>{esc(approval)}</b>", base)]
 
     # --- Price ---
     priced = price_lines(totals, bool(brand.get("show_breakdown")), float(brand.get("tax_percent") or 0))

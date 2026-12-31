@@ -291,6 +291,24 @@ export interface PricedLine {
   cost: number | null;
 }
 
+export type QuoteVersionStatus = 'sent' | 'changes' | 'approved' | 'expired' | 'replaced' | 'withdrawn';
+
+export interface JobApproval {
+  /** Newest first. Each is a fixed copy of the quote. */
+  versions: {
+    number: number; status: QuoteVersionStatus; grand: number; sent: string;
+    by: string | null; message: string | null; decided: string | null;
+  }[];
+  client_sees: number | null;
+  /** Whether the job differs from what the client sees. Null while the job has no complete price. */
+  changed: boolean | null;
+  approved_number: number | null;
+  since_approved: {
+    rows: { kind: 'added' | 'changed' | 'removed'; room: string; label: string; was: number; now: number }[];
+    was: number; now: number; by: number; also: string[];
+  } | null;
+}
+
 export interface ClientJob {
   id: number;
   name: string;
@@ -309,6 +327,7 @@ export interface ClientJob {
     warnings: string[];
     empty: boolean;
   };
+  approval: JobApproval;
   share_url: string | null;
 }
 
@@ -319,6 +338,8 @@ export interface ClientJobSummary {
   rooms: number;
   total: number | null;
   missing: number;
+  /** Where the version the client sees stands. Null before one is sent. */
+  status: QuoteVersionStatus | null;
 }
 
 /** The workshop's page for a project. It never shows money. */

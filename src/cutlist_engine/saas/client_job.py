@@ -204,15 +204,22 @@ def fee_label(fee: dict[str, Any]) -> str:
 def client_totals(data: dict[str, Any], priced: dict[str, Any]) -> dict[str, Any] | None:
     """The job as the PDF and the client's page print it, or None while it must not be shown.
 
-    Lines are (label, rupees); a room's heading has None. Costs and profit are not in here at all.
+    Lines are (label, rupees); a room's heading has None. `keys` names each line by what it is, so
+    two versions can be compared when an amount or a rate changes. Costs and profit are not in here.
     """
     if priced["total"] is None or priced["empty"]:
         return None
     lines: list[tuple[str, int | None]] = []
+    keys: list[str] = []
+
+    def add(label: str, amount: int | None, key: str) -> None:
+        lines.append((label, amount))
+        keys.append(f"{key}#{sum(k.startswith(key + '#') for k in keys)}")  # the same work twice stays two lines
+
     for room in priced["rooms"]:
         if not room["lines"]:
             continue
-        lines.append((room["name"], None))
+        add(room["name"], None, f"room:{room['name']}")
         for line in room["lines"]:
             label = line["label"]
             if line["kind"] == "unit":
@@ -221,12 +228,13 @@ def client_totals(data: dict[str, Any], priced: dict[str, Any]) -> dict[str, Any
                 rate = f"{line['rate']:,.2f}".removesuffix(".00")
                 per = "each" if line["unit"] == "nos" else f"per {UNITS[line['unit']]}"
                 label += f": {line['quantity']:g} {UNITS[line['unit']]} at INR {rate} {per}"
-            lines.append((label, line["amount"]))
+            what = f"unit {line['project_id']}" if line["kind"] == "unit" else f"work {line['label'].lower()}"
+            add(label, line["amount"], f"{room['name']}/{what}")
     if priced["fee"] or priced["discount"]:
-        lines.append(("Fee and discount" if priced["fee"] and priced["discount"] else "Fee" if priced["fee"] else "Discount", None))
+        add("Fee and discount" if priced["fee"] and priced["discount"] else "Fee" if priced["fee"] else "Discount", None, "room:fee")
     if priced["fee"]:
-        lines.append((fee_label(data["fee"]), priced["fee"]))
+        add(fee_label(data["fee"]), priced["fee"], "fee")
     if priced["discount"]:
-        lines.append(("Discount", -priced["discount"]))
-    return {"pricing": "job", "currency": "INR", "lines": lines, "total": priced["total"],
+        add("Discount", -priced["discount"], "discount")
+    return {"pricing": "job", "currency": "INR", "lines": lines, "keys": keys, "total": priced["total"],
             "customer": data["client"], "note": data["note"]}

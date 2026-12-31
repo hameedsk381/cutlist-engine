@@ -419,8 +419,18 @@ export async function unshareClientJob(id: number): Promise<void> {
   await api.delete(`/api/client-jobs/${id}/share`);
 }
 
-export async function downloadJobPdf(id: number, name: string): Promise<void> {
-  await downloadFile(`/api/client-jobs/${id}/quote.pdf`, `${fileStem(name, 'job')}-quote.pdf`);
+/** Fix the quote as it is now for the client to approve. */
+export async function sendQuoteVersion(id: number): Promise<ClientJob> {
+  return (await api.post(`/api/client-jobs/${id}/versions`)).data;
+}
+
+export async function withdrawQuoteVersion(id: number, version: number): Promise<ClientJob> {
+  return (await api.post(`/api/client-jobs/${id}/versions/${version}/withdraw`)).data;
+}
+
+/** The quote as it is now, or one fixed version of it. */
+export async function downloadJobPdf(id: number, name: string, version?: number): Promise<void> {
+  await downloadFile(`/api/client-jobs/${id}/quote.pdf`, `${fileStem(name, 'job')}-quote${version ? `-v${version}` : ''}.pdf`, version ? { version } : undefined);
 }
 
 export async function getOrder(projectId: number): Promise<MaterialOrder> {

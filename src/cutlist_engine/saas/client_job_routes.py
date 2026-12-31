@@ -6,14 +6,16 @@ import re
 import uuid
 from datetime import datetime
 
-from fastapi import APIRouter, Depends, HTTPException
-from fastapi.responses import HTMLResponse, Response
+from fastapi import APIRouter, BackgroundTasks, Depends, Form, HTTPException
+from fastapi.responses import HTMLResponse, RedirectResponse, Response
 from sqlalchemy.orm import Session
 
+from . import approval, emailer
 from .brand import load_brand, logo_path
 from .client_job import client_totals, load_projects, normalise_job, price_job
-from .models import ClientJob, User
+from .models import ClientJob, QuoteVersion, User
 from .quote_pdf import build_quote_pdf
+from .ratelimit import limit
 from .security import get_current_user, get_db
 from .share_page import render_missing, render_share_page
 
@@ -36,8 +38,10 @@ def _priced(job: ClientJob, db: Session) -> tuple[dict, dict]:
 
 def _payload(job: ClientJob, db: Session) -> dict:
     data, priced = _priced(job, db)
+    totals = client_totals(data, priced)
+    current = approval.snapshot(job, totals, load_brand(job.user)) if totals else None
     return {
-        "id": job.id, "name": job.name, "data": data, "priced": priced,
+        "id": job.id, "name": job.name, "data": data, "priced": priced, "approval": approval.payload(job, current, db),
         "share_url": f"/quote/{job.share_token}" if job.share_token else None,
     }
 
@@ -59,7 +63,9 @@ def list_jobs(user: User = Depends(get_current_user), db: Session = Depends(get_
     out = []
     for job in rows:
         data, priced = _priced(job, db)
+        shown = approval.shown_to_client(approval.versions(job, db))
         out.append({
+            "status": None if shown is None else "expired" if approval.is_expired(shown) else shown.status,
             "id": job.id, "name": job.name, "client": data["client"], "rooms": len(data["rooms"]),
             "total": None if priced["empty"] else priced["total"], "missing": len(priced["missing"]),
             "updated_at": job.updated_at.isoformat(),
@@ -117,36 +123,137 @@ def unshare_job(job_id: int, user: User = Depends(get_current_user), db: Session
     return {"share_url": None}
 
 
-@router.get("/api/client-jobs/{job_id}/quote.pdf")
-def job_pdf(job_id: int, user: User = Depends(get_current_user), db: Session = Depends(get_db)):
-    job = _owned(job_id, user, db)
+def _complete_totals(job: ClientJob, db: Session) -> dict:
     data, priced = _priced(job, db)
     totals = client_totals(data, priced)
     if totals is None:
         reason = f"These have no price yet: {', '.join(priced['missing'][:5])}." if priced["missing"] else "Add some work first."
         raise HTTPException(409, f"This quote is not complete. {reason}")
+    return totals
+
+
+def _version(job: ClientJob, number: int, db: Session) -> QuoteVersion:
+    version = db.query(QuoteVersion).filter(QuoteVersion.job_id == job.id, QuoteVersion.number == number).first()
+    if version is None:
+        raise HTTPException(404, "Version not found")
+    return version
+
+
+@router.post("/api/client-jobs/{job_id}/versions", status_code=201)
+def send_version(job_id: int, user: User = Depends(get_current_user), db: Session = Depends(get_db)):
+    """Fix today's quote as a new version for the client to approve, and make sure they have a link."""
+    job = _owned(job_id, user, db)
+    copy = approval.snapshot(job, _complete_totals(job, db), load_brand(user))
+    shown = approval.shown_to_client(approval.versions(job, db))
+    if shown is not None and not approval.is_expired(shown) and json.loads(shown.snapshot_json) == copy:
+        raise HTTPException(409, f"Nothing has changed since version {shown.number}.")
+    if not job.share_token:
+        job.share_token = uuid.uuid4().hex
+    approval.send_version(job, copy, db)
+    return _payload(job, db)
+
+
+@router.post("/api/client-jobs/{job_id}/versions/{number}/withdraw")
+def withdraw_version(job_id: int, number: int, user: User = Depends(get_current_user), db: Session = Depends(get_db)):
+    """Take back a version the client has not approved."""
+    job = _owned(job_id, user, db)
+    version = _version(job, number, db)
+    changed = db.query(QuoteVersion).filter(QuoteVersion.id == version.id, QuoteVersion.status.in_(approval.OPEN)).update(
+        {QuoteVersion.status: "withdrawn"}, synchronize_session=False)
+    db.commit()
+    if not changed:
+        raise HTTPException(409, "This version is already decided, so it cannot be taken back. Send a new version instead.")
+    db.refresh(version)
+    return _payload(job, db)
+
+
+@router.get("/api/client-jobs/{job_id}/quote.pdf")
+def job_pdf(
+    job_id: int, version: int | None = None, user: User = Depends(get_current_user), db: Session = Depends(get_db),
+):
+    """The quote as it stands now, or a fixed version of it exactly as it was sent."""
+    job = _owned(job_id, user, db)
+    brand, name, number, made, note = load_brand(user), job.name, f"J-{job.id:04d}", datetime.now(), ""
+    if version is None:
+        totals = _complete_totals(job, db)
+    else:
+        fixed = _version(job, version, db)
+        copy = json.loads(fixed.snapshot_json)
+        totals, brand, name = approval.as_totals(copy), approval.frozen_brand(brand, copy), copy["name"]
+        number, made = f"{number} v{version}", fixed.created_at
+        if fixed.status == "approved":
+            note = f"Approved by {fixed.decided_by} on {approval.when(fixed.decided_at)}"
+        elif fixed.status in ("replaced", "withdrawn"):
+            note = "This version is no longer valid."
     logo = logo_path(user.id)
     try:
         pdf = build_quote_pdf(
-            project_name=job.name, quote_number=f"J-{job.id:04d}", created_at=job.created_at, summary={}, totals=totals,
-            quote=totals, brand=load_brand(user), logo_png=logo.read_bytes() if logo.exists() else None, now=datetime.now(),
+            project_name=name, quote_number=number, created_at=job.created_at, summary={}, totals=totals, quote=totals,
+            brand=brand, logo_png=logo.read_bytes() if logo.exists() else None, now=made, approval=note,
         )
     except ValueError as exc:
         raise HTTPException(422, str(exc)) from exc
-    name = re.sub(r"[^A-Za-z0-9._-]+", "-", f"{job.name}-quote").strip("-") or "quote"
-    return Response(pdf, media_type="application/pdf", headers={"Content-Disposition": f'attachment; filename="{name}.pdf"'})
+    stem = re.sub(r"[^A-Za-z0-9._-]+", "-", f"{name}-quote{f'-v{version}' if version else ''}").strip("-") or "quote"
+    return Response(pdf, media_type="application/pdf", headers={"Content-Disposition": f'attachment; filename="{stem}.pdf"'})
+
+
+# ---------------------------------------------------------------------------
+# The client's side (no sign-in)
+# ---------------------------------------------------------------------------
+
+_PRIVATE = {"Cache-Control": "no-store", "X-Robots-Tag": "noindex, nofollow", "Referrer-Policy": "no-referrer"}
+
+
+def _client_page(job: ClientJob, db: Session, problem: str = "", status_code: int = 200) -> HTMLResponse:
+    """Once a version has been sent the client sees only fixed versions, never the job as it is being edited."""
+    logo, brand = logo_path(job.user_id), load_brand(job.user)
+    page = {"brand": brand, "logo_png": logo.read_bytes() if logo.exists() else None, "summary": {}, "project_name": job.name}
+    found = approval.versions(job, db)
+    shown = approval.shown_to_client(found)
+    if shown is not None:
+        copy = json.loads(shown.snapshot_json)
+        above, below = approval.page_parts(shown, found, f"/quote/{job.share_token}", problem)
+        page |= {"brand": approval.frozen_brand(brand, copy), "project_name": copy["name"], "totals": approval.as_totals(copy),
+                 "above": above, "below": below}
+    elif not found:
+        page["totals"] = client_totals(*_priced(job, db))
+    return HTMLResponse(render_share_page(**page), status_code=status_code, headers=_PRIVATE)
 
 
 @router.get("/quote/{token}", response_class=HTMLResponse)
 def client_page(token: str, db: Session = Depends(get_db)):
     """What the client opens. It has no costs, no profit, and no total while the quote is incomplete."""
-    headers = {"Cache-Control": "no-store", "X-Robots-Tag": "noindex, nofollow", "Referrer-Policy": "no-referrer"}
     job = db.query(ClientJob).filter(ClientJob.share_token == token).first()
     if job is None:
-        return HTMLResponse(render_missing(), status_code=404, headers=headers)
-    data, priced = _priced(job, db)
-    logo = logo_path(job.user_id)
-    return HTMLResponse(render_share_page(
-        project_name=job.name, brand=load_brand(job.user), logo_png=logo.read_bytes() if logo.exists() else None,
-        summary={}, totals=client_totals(data, priced),
-    ), headers=headers)
+        return HTMLResponse(render_missing(), status_code=404, headers=_PRIVATE)
+    return _client_page(job, db)
+
+
+@router.post("/quote/{token}", response_class=HTMLResponse)
+def client_decision(
+    token: str, background: BackgroundTasks, version: int = Form(...), decision: str = Form(...), name: str = Form(""),
+    message: str = Form(""), db: Session = Depends(get_db), _limit: None = Depends(limit("quote-decision", 20, 3600)),
+):
+    """The client approves the version they were looking at, or asks for a change."""
+    job = db.query(ClientJob).filter(ClientJob.share_token == token).first()
+    if job is None:
+        return HTMLResponse(render_missing(), status_code=404, headers=_PRIVATE)
+    shown = approval.shown_to_client(approval.versions(job, db))
+    name, message = " ".join(name.split())[:120], message.strip()[:2000]
+    if decision not in ("approve", "changes"):
+        return _client_page(job, db, "Please choose what to do.", 422)
+    if shown is None or shown.number != version:
+        return _client_page(job, db, "Your designer has sent a newer version. Please read this one before you decide.", 409)
+    if shown.status == "approved":  # pressed twice, or two people with the same link
+        return RedirectResponse(f"/quote/{token}", status_code=303, headers=_PRIVATE)
+    if approval.is_expired(shown):
+        return _client_page(job, db, "This price is no longer valid.", 409)
+    if not name:
+        return _client_page(job, db, "Please type your full name.", 422)
+    if decision == "changes" and not message:
+        return _client_page(job, db, "Please say what you would like changed.", 422)
+    approve = decision == "approve"
+    if not approval.decide(shown, approve, name, "" if approve else message, db):
+        return _client_page(job, db, "This quote has just changed. Please read it again before you decide.", 409)
+    background.add_task(emailer.send_quote_decision_email, job.user.email, job.name, version, approve, name, "" if approve else message)
+    return RedirectResponse(f"/quote/{token}", status_code=303, headers=_PRIVATE)

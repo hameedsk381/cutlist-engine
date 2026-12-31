@@ -7,13 +7,15 @@ interface Props {
   url: string | null;
   /** Shown when the client would find no price behind the link. */
   warning: string | null;
+  /** What is behind the link, when it is not simply today's quote. */
+  description?: string;
   onMake: () => Promise<string>;
   onTurnOff: () => Promise<void>;
   onUrl: (url: string | null) => void;
 }
 
 /** The client's own link: make it, copy it, look at it, turn it off. */
-export function ClientLink({ url, warning, onMake, onTurnOff, onUrl }: Props) {
+export function ClientLink({ url, warning, description, onMake, onTurnOff, onUrl }: Props) {
   const [busy, setBusy] = useState(false);
   const [copied, setCopied] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -30,7 +32,7 @@ export function ClientLink({ url, warning, onMake, onTurnOff, onUrl }: Props) {
   return (
     <div className="stack" style={{ gap: 8, borderTop: '1px solid var(--border)', paddingTop: 12 }}>
       <strong>{t('Link for your client')}</strong>
-      <p className="small muted">{t('Shows your studio details, what the job covers and the price, always up to date. It opens without signing in.')}</p>
+      <p className="small muted">{description ?? t('Shows your studio details, what the job covers and the price, always up to date. It opens without signing in.')}</p>
       {warning && <p className="small" style={{ color: 'var(--warn)' }}>{warning}</p>}
       {error && <div className="notice notice-danger" role="alert">{error}</div>}
       {url ? (
