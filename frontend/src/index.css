@@ -541,6 +541,13 @@ table.cut .qty { font-weight: 800; font-size: 17px; }
 .home-unit-fields { display: grid; grid-template-columns: minmax(0, 1fr) 84px; gap: 8px; padding-bottom: 6px; }
 .home-list { list-style: none; margin: 0; padding: 0; }
 .home-list li { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 4px 12px; padding: 8px 0; border-bottom: 1px solid var(--border); }
+.job-line { display: grid; grid-template-columns: minmax(0, 1fr) 44px; gap: 6px 8px; align-items: center; padding: 10px 0; border-top: 1px solid var(--border); }
+.job-line > .btn { padding: 0; min-width: 44px; }
+.job-line-name { display: flex; align-items: center; gap: 8px; min-width: 0; overflow-wrap: anywhere; }
+.job-line-fields { grid-column: 1 / -1; display: grid; grid-template-columns: repeat(auto-fit, minmax(120px, 1fr)); gap: 8px; align-items: end; }
+.job-line-fields label { display: block; }
+.job-line-foot { grid-column: 1 / -1; }
+.job-add { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 8px; }
 .quote-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 12px; }
 .quote-grid .input-row .input { max-width: none; }
 table.quote-lines tbody tr { cursor: default; }

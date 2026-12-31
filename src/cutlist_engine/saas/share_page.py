@@ -10,7 +10,7 @@ import base64
 import html
 from typing import Any
 
-from .quote_pdf import area_label, money, price_lines
+from .quote_pdf import money, price_lines
 
 _STYLE = """
 :root { color-scheme: light; }
@@ -25,6 +25,7 @@ h2 { font-size:15px; margin:26px 0 8px; }
 .for { margin-top:26px; }
 table { width:100%; border-collapse:collapse; } td { padding:10px 0; border-bottom:1px solid #eae7df; vertical-align:top; overflow-wrap:anywhere; }
 td.amount { text-align:right; white-space:nowrap; padding-left:16px; font-variant-numeric:tabular-nums; }
+tr.room td { font-weight:800; padding-top:20px; }
 tr.total td { font-weight:800; font-size:20px; border-bottom:0; border-top:2px solid var(--accent); }
 .text { white-space:pre-line; margin:0; overflow-wrap:anywhere; } ul { margin:0; padding-left:20px; }
 .foot { text-align:center; color:#4d5868; font-size:12px; margin-top:18px; }
@@ -88,15 +89,15 @@ def render_share_page(
         currency = totals.get("currency") or "INR"
         priced = price_lines(totals, bool(brand.get("show_breakdown")), float(brand.get("tax_percent") or 0))
         lines = priced["lines"]
-        if totals.get("pricing") == "area":  # the same lines, with the rupee sign the PDF's font does not have
-            lines = [(area_label(a, currency).replace(f" at {currency} ", " at ₹") if currency == "INR" else area_label(a, currency),
-                      a["amount"]) for a in totals["areas"]]
+        if currency == "INR":  # the web can show the rupee sign, which the PDF's font does not have
+            lines = [(label.replace(" at INR ", " at ₹"), amount) for label, amount in lines]
         rows = [(label, amount, "") for label, amount in lines]
         if priced["tax"]:
             rows.append(("Total before tax" if lines else "Price", priced["total"], ""))
             rows.append((f"{brand.get('tax_name') or 'Tax'} {float(brand['tax_percent']):g}%", priced["tax"], ""))
         rows.append(("Total (including tax)" if priced["tax"] else "Total", priced["grand"], ' class="total"'))
-        cells = "".join(f'<tr{style}><td>{e(label)}</td><td class="amount">{e(_rupees(amount, currency))}</td></tr>'
+        cells = "".join(f'<tr class="room"><td colspan="2">{e(label)}</td></tr>' if amount is None else
+                        f'<tr{style}><td>{e(label)}</td><td class="amount">{e(_rupees(amount, currency))}</td></tr>'
                         for label, amount, style in rows)
         out.append(f"<h2>Price</h2><table><tbody>{cells}</tbody></table>")
         if totals.get("note"):

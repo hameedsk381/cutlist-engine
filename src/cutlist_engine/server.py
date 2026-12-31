@@ -66,6 +66,7 @@ from .saas.ai_routes import router as saas_ai_router
 from .saas.brand_routes import router as saas_brand_router
 from .saas.order_routes import router as saas_order_router
 from .saas.workshop_routes import router as saas_workshop_router
+from .saas.client_job_routes import router as saas_client_job_router
 from .saas.skp_routes import router as saas_skp_router
 from .outputs import (
     write_cutlist_csv,
@@ -165,6 +166,7 @@ app.include_router(saas_ai_router)
 app.include_router(saas_brand_router)
 app.include_router(saas_order_router)
 app.include_router(saas_workshop_router)
+app.include_router(saas_client_job_router)
 app.include_router(saas_skp_router)
 
 FRONTEND_DIR = Path(
@@ -184,8 +186,8 @@ _SESSION_LOCKS: dict[str, threading.Lock] = {}
 
 # Routes that authenticate per user (JWT or API key) rather than with the
 # shared workshop token.
-_SAAS_PATHS = {"/api/projects", "/api/offcuts", "/api/brand"}
-_SAAS_PREFIXES = ("/api/projects/", "/api/offcuts/", "/api/tools/", "/api/brand/")
+_SAAS_PATHS = {"/api/projects", "/api/offcuts", "/api/brand", "/api/client-jobs"}
+_SAAS_PREFIXES = ("/api/projects/", "/api/offcuts/", "/api/tools/", "/api/brand/", "/api/client-jobs/")
 
 
 @app.middleware("http")

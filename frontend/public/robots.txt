@@ -4,3 +4,4 @@ Disallow: /api/
 Disallow: /auth/
 Disallow: /share/
 Disallow: /workshop/
+Disallow: /quote/

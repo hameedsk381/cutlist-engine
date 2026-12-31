@@ -14,6 +14,7 @@ import { OrderCard } from './OrderCard';
 import { VendorCheckCard } from './VendorCheckCard';
 import { HomeCard, HomeForm } from './HomeUnits';
 import { WorkshopCard } from './WorkshopCard';
+import JobsView from './JobsView';
 import BrandCard from './BrandCard';
 import {
   aiAvailable, artifactDownloadUrl, askAssistant, createApiKey, createHome, updateHome, createProject, createProjectFromDescription, deleteAccount, deleteOffcut, deleteProject, updateProjectSettings, friendlyError, getProject,
@@ -62,6 +63,8 @@ export default function ProjectsView({ user, onSignOut }: Props) {
   const [boardPrices, setBoardPrices] = useState<BoardPrice[]>([]);
   const [home, setHome] = useState<HomeInfo | null>(null);
   const [shareUrl, setShareUrl] = useState<string | null>(null);
+  const [tab, setTab] = useState<'plans' | 'jobs'>('plans');
+  const [openJob, setOpenJob] = useState<number | null>(null);
   const [loaded, setLoaded] = useState(false);
   const pollRef = useRef<number | null>(null);
 
@@ -590,7 +593,14 @@ export default function ProjectsView({ user, onSignOut }: Props) {
         </div>
       )}
 
-      {projects.length === 0 && loaded ? (
+      <div className="chips" role="group" aria-label={t('What to show')}>
+        <button type="button" className="chip" aria-pressed={tab === 'plans'} onClick={() => { setTab('plans'); void refreshList(); }}>{t('Cutting plans')}</button>
+        <button type="button" className="chip" aria-pressed={tab === 'jobs'} onClick={() => setTab('jobs')}>{t('Client jobs')}</button>
+      </div>
+
+      {tab === 'jobs' ? (
+        <JobsView projects={projects} openId={openJob} onOpenIdChange={setOpenJob} onOpenProject={p => openDashboard(p.id, p.job)} />
+      ) : projects.length === 0 && loaded ? (
         <section className="card" style={{ textAlign: 'center', padding: '48px 24px' }}>
           <FolderOpen size={40} style={{ color: 'var(--text-2)' }} />
           <h2 style={{ marginTop: 12 }}>{t('No projects yet')}</h2>

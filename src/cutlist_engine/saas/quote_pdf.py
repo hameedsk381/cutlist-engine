@@ -3,7 +3,8 @@
 A client sees a price, never the workshop's costs or margin. With the breakdown on, the
 price is split into a few lines (material, hardware, labour, other) with the margin spread
 across them, so the lines add up to the total and the margin is not shown. A quote priced by
-front area prints each area with its rate instead, whatever the breakdown setting says.
+front area prints each area with its rate instead, whatever the breakdown setting says. A client
+job (client_job.py) brings its own lines, room by room.
 
 All money is rounded to whole rupees here, once, so every line and total on the page agree.
 Text is drawn in a standard PDF font, which covers Western letters only (see brand.printable).
@@ -59,11 +60,13 @@ def area_label(area: dict[str, Any], currency: str) -> str:
 def price_lines(totals: dict[str, Any], breakdown: bool, tax_percent: float) -> dict[str, Any]:
     """What the client sees: optional lines that add up to the total, then tax and the grand total.
 
-    Returns {"lines": [(label, rupees)], "total": rupees, "tax": rupees, "grand": rupees}.
+    A line whose amount is None is a heading. Returns {"lines": [(label, rupees)], "total": rupees, "tax": rupees, "grand": rupees}.
     """
     total = int(round(float(totals.get("total") or 0)))
-    lines: list[tuple[str, int]] = []
-    if totals.get("pricing") == "area":
+    lines: list[tuple[str, int | None]] = []
+    if totals.get("pricing") == "job":
+        lines = list(totals["lines"])
+    elif totals.get("pricing") == "area":
         currency = totals.get("currency") or "INR"
         lines = [(area_label(a, currency), a["amount"]) for a in totals.get("areas") or []]
     elif breakdown:
@@ -157,6 +160,7 @@ def build_quote_pdf(
                         ("note", quote.get("note", "")),
                         *(("name of a front area", a.get("name", "")) for a in totals.get("areas") or []
                           if totals.get("pricing") == "area"),
+                        *((f'line "{label[:40]}"', label) for label, _ in totals.get("lines") or []),
                         *(("name of a unit", u["name"]) for u in (summary.get("home") or {}).get("units") or [])):
         if not printable(text or ""):
             raise ValueError(f"The {label} has characters the PDF cannot print yet. Write it with English letters.")
@@ -224,7 +228,11 @@ def build_quote_pdf(
     rows: list[list] = []
     styles: list = []
     for label, amount in priced["lines"]:
-        rows.append([Paragraph(esc(label), base), Paragraph(money(amount, currency), right)])
+        if amount is None:
+            styles.append(("TOPPADDING", (0, len(rows)), (-1, len(rows)), 10 if rows else 5))
+            rows.append([Paragraph(f"<b>{esc(label)}</b>", base), ""])
+        else:
+            rows.append([Paragraph(esc(label), base), Paragraph(money(amount, currency), right)])
     if priced["tax"]:
         if priced["lines"]:
             rows.append([Paragraph("Total before tax", ParagraphStyle("b", parent=base, fontName="Helvetica-Bold")),
@@ -239,11 +247,12 @@ def build_quote_pdf(
     rows.append([Paragraph(f"<b>{grand_label}</b>", ParagraphStyle("g", parent=base, fontSize=11.5)),
                  Paragraph(f"<b>{money(priced['grand'], currency)}</b>", ParagraphStyle("gr", parent=right, fontSize=11.5))])
     last = len(rows) - 1
-    styles += [
+    styles = [
         ("LINEABOVE", (0, last), (-1, last), 1, accent),
         ("BACKGROUND", (0, last), (-1, last), colors.HexColor("#f4f2ec")),
         ("VALIGN", (0, 0), (-1, -1), "MIDDLE"), ("TOPPADDING", (0, 0), (-1, -1), 5), ("BOTTOMPADDING", (0, 0), (-1, -1), 5),
         ("LINEBELOW", (0, 0), (-1, last - 1), 0.4, colors.HexColor("#e5e3dc")),
+        *styles,  # after the general rules, so the headings' own spacing wins
     ]
     price_table = Table(rows, colWidths=[A4[0] - 2 * MARGIN - 50 * mm, 50 * mm])
     price_table.setStyle(TableStyle(styles))

@@ -1,7 +1,8 @@
 import { useMemo, useState } from 'react';
 import { t, tf } from '../i18n';
-import { ChevronRight, ClipboardCopy, ExternalLink, FileDown, LoaderCircle, Plus, Receipt, Ruler, X } from 'lucide-react';
+import { ChevronRight, FileDown, LoaderCircle, Plus, Receipt, Ruler, X } from 'lucide-react';
 import { tidyName } from '../format';
+import { ClientLink } from './ClientLink';
 import { downloadQuotePdf, friendlyError, shareProject, unshareProject } from '../api';
 import type { BoardPrice, FrontArea, PartOverrides, ProcessResult, QuoteInput, QuoteTotals } from '../types';
 
@@ -148,52 +149,6 @@ export function EdgeBandingCard({ result, saved = {}, onApply, busy }: BandingPr
         </button>
       </div>
     </details>
-  );
-}
-
-/** The client's own link: make it, copy it, look at it, turn it off. */
-function ClientLink({ projectId, url, onUrl, hasQuote }: { projectId: number; url: string | null; onUrl: (url: string | null) => void; hasQuote: boolean }) {
-  const [busy, setBusy] = useState(false);
-  const [copied, setCopied] = useState(false);
-  const [error, setError] = useState<string | null>(null);
-  const run = async (work: () => Promise<void>) => {
-    setBusy(true); setError(null); setCopied(false);
-    try { await work(); } catch (err) { setError(friendlyError(err, t('That did not work. Try again.'))); } finally { setBusy(false); }
-  };
-  const address = url ? `${window.location.origin}${url}` : '';
-  const copy = async () => {
-    setError(null);
-    try { await navigator.clipboard.writeText(address); setCopied(true); }
-    catch { setError(t('Could not copy. Select the link and copy it yourself.')); }
-  };
-  return (
-    <div className="stack" style={{ gap: 8, borderTop: '1px solid var(--border)', paddingTop: 12 }}>
-      <strong>{t('Link for your client')}</strong>
-      <p className="small muted">{t('Shows your studio details, what the job covers and the price, always up to date. It opens without signing in.')}</p>
-      {!hasQuote && <p className="small" style={{ color: 'var(--warn)' }}>{t('No quote is saved yet, so the link shows no price.')}</p>}
-      {error && <div className="notice notice-danger" role="alert">{error}</div>}
-      {url ? (
-        <>
-          <input className="input" readOnly aria-label={t('Link for your client')} value={address} onFocus={e => e.target.select()} />
-          <div className="row">
-            <button type="button" className="btn btn-primary" onClick={() => void copy()}><ClipboardCopy size={18} /> {copied ? t('Copied') : t('Copy the link')}</button>
-            <a className="btn" href={url} target="_blank" rel="noreferrer"><ExternalLink size={18} /> {t('See what they see')}</a>
-            <button
-              type="button" className="btn btn-ghost" disabled={busy}
-              onClick={() => {
-                if (window.confirm(t('Turn this link off? Your client will not be able to open it any more, and a new link will have a different address.'))) {
-                  void run(async () => { await unshareProject(projectId); onUrl(null); });
-                }
-              }}
-            >{t('Turn the link off')}</button>
-          </div>
-        </>
-      ) : (
-        <button type="button" className="btn" disabled={busy} style={{ alignSelf: 'flex-start' }} onClick={() => void run(async () => onUrl((await shareProject(projectId)).share_url))}>
-          {busy ? <LoaderCircle size={18} className="spinner" /> : <ExternalLink size={18} />} {t('Make the link')}
-        </button>
-      )}
-    </div>
   );
 }
 
@@ -426,7 +381,10 @@ export function QuoteCard({ result, saved, totals, boardPrices = [], onSave, bus
           {saved && <button type="button" className="btn btn-ghost" disabled={busy} onClick={() => { setQuote(EMPTY); onSave(null); }}>{t('Remove')}</button>}
         </div>
         {projectId !== undefined && onShareUrl && (
-          <ClientLink projectId={projectId} url={shareUrl} onUrl={onShareUrl} hasQuote={!!totals} />
+          <ClientLink
+            url={shareUrl} onUrl={onShareUrl} warning={totals ? null : t('No quote is saved yet, so the link shows no price.')}
+            onMake={async () => (await shareProject(projectId)).share_url} onTurnOff={() => unshareProject(projectId)}
+          />
         )}
 
         {totals && projectId !== undefined && (

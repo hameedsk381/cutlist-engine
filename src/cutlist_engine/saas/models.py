@@ -32,6 +32,9 @@ class User(Base):
     api_keys: Mapped[list["ApiKey"]] = relationship(
         back_populates="user", cascade="all, delete-orphan"
     )
+    client_jobs: Mapped[list["ClientJob"]] = relationship(
+        back_populates="user", cascade="all, delete-orphan"
+    )
 
 
 class Project(Base):
@@ -78,6 +81,25 @@ class Job(Base):
     finished_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
 
     project: Mapped[Project] = relationship(back_populates="jobs")
+
+
+class ClientJob(Base):
+    """A client's whole interior: rooms, carpentry and other work, with one quote.
+
+    Not to be confused with `Job`, a run of the cutting engine."""
+    __tablename__ = "client_jobs"
+
+    id: Mapped[int] = mapped_column(primary_key=True)
+    user_id: Mapped[int] = mapped_column(ForeignKey("users.id"), index=True)
+    name: Mapped[str] = mapped_column(String(255))
+    data_json: Mapped[str] = mapped_column(Text, default="{}")
+    """What the designer typed (see client_job.py). Amounts are never stored."""
+    share_token: Mapped[str | None] = mapped_column(String(64), unique=True, nullable=True, index=True)
+    """Public token for the client's page."""
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=utcnow)
+    updated_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=utcnow, onupdate=utcnow)
+
+    user: Mapped[User] = relationship(back_populates="client_jobs")
 
 
 class ApiKey(Base):

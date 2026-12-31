@@ -249,6 +249,78 @@ export interface SaaSProjectDetail extends SaaSProject {
   home?: HomeInfo;
 }
 
+/** Work that is not carpentry: a quantity at a rate. */
+export interface JobItem {
+  description: string;
+  unit: 'sqft' | 'rft' | 'nos' | 'lump';
+  quantity: number;
+  rate: number;
+  /** What it costs the designer, per unit. Null when not known. Never shown to the client. */
+  cost: number | null;
+}
+
+/** Carpentry: a cutting project, priced from its own saved quote. */
+export interface JobUnit {
+  project_id: number;
+  quantity: number;
+  label: string;
+}
+
+export interface JobRoom {
+  name: string;
+  units: JobUnit[];
+  items: JobItem[];
+}
+
+export interface ClientJobData {
+  client: string;
+  phone: string;
+  address: string;
+  note: string;
+  rooms: JobRoom[];
+  fee: { mode: 'none' | 'percent' | 'fixed' | 'sqft'; value: number; area: number };
+  discount: number;
+  show_rates: boolean;
+}
+
+export interface PricedLine {
+  kind: 'unit' | 'item';
+  label: string;
+  state: string;
+  amount: number | null;
+  cost: number | null;
+}
+
+export interface ClientJob {
+  id: number;
+  name: string;
+  data: ClientJobData;
+  priced: {
+    rooms: { name: string; lines: PricedLine[]; subtotal: number }[];
+    fee: number;
+    discount: number;
+    /** Before tax. Null while any unit has no price. */
+    total: number | null;
+    cost: number;
+    /** Lines with a price but no known cost. */
+    uncosted: number;
+    profit: number | null;
+    missing: string[];
+    warnings: string[];
+    empty: boolean;
+  };
+  share_url: string | null;
+}
+
+export interface ClientJobSummary {
+  id: number;
+  name: string;
+  client: string;
+  rooms: number;
+  total: number | null;
+  missing: number;
+}
+
 /** The workshop's page for a project. It never shows money. */
 export interface WorkshopLink {
   url: string | null;

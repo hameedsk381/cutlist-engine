@@ -89,6 +89,19 @@ Open **Quote for your customer**, fill in labour, hardware, margin and the custo
 - **Write names and notes in English letters.** The PDF cannot print Hindi yet; if the customer name or a note has Hindi letters the download stops and says which field.
 - If the 3D model has problems, a warning sits above the button. Fix them before you send a price.
 
+### Client jobs: one quote for the whole interior
+
+Press **Client jobs** at the top of the projects page. A job holds one client's whole interior, room by room.
+
+- **Carpentry** comes from your cutting plans. Pick a finished project and its price is taken from the quote saved on it, so you never type it twice. Change that quote and the job follows.
+- **Other work** such as false ceiling, painting, electrical points or countertops is a quantity and your rate, in sq ft, running ft, numbers or as a lump sum. Add what it costs you to see what you keep.
+- **Your design fee** can be a percent of the work, a rate per sq ft of floor or a fixed amount. A discount comes off before tax.
+- **No half-finished totals.** If a unit has no quote yet, the job shows no total, the PDF is refused and the client's link says the price is not ready.
+- **Your costs and what you keep** are shown only to you. The client sees each room, its work and the total with GST. Untick **Show the client quantities and rates** to show amounts only.
+- Studio details, GST and terms come from **Your studio details for quotes**. The PDF needs English letters; the client's link prints any language.
+- If a whole home and one of its units are both in the job, a warning says it is counted twice.
+- Planning the units together saves board but does not change the client's price: that comes from each unit's own quote.
+
 ### Whole home
 
 Plan a kitchen, wardrobes and other units as one job. Finish each unit as its own project first, then press **Whole home** on the projects page, tick the units, say how many of each and what to call them, and press **Plan units together**.

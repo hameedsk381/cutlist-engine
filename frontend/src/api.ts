@@ -1,4 +1,4 @@
-import type { AssistantAnswer, BrandProfile, HomeUnitInput, MaterialOrder, OrderSettings, LinearPlan, PartOverrides, QuoteInput, VendorCheck, VendorCheckSettings, WorkshopLink } from './types';
+import type { AssistantAnswer, BrandProfile, ClientJob, ClientJobData, ClientJobSummary, HomeUnitInput, MaterialOrder, OrderSettings, LinearPlan, PartOverrides, QuoteInput, VendorCheck, VendorCheckSettings, WorkshopLink } from './types';
 import axios from 'axios';
 import type {
   ExtractResult, FinalizeResult, ProcessResult, ReviewDecisions,
@@ -355,20 +355,20 @@ export async function logoPreviewUrl(): Promise<string | null> {
   }
 }
 
-/** Download the client's quote as a PDF. The server explains why in plain words when it cannot make it. */
-export async function downloadQuotePdf(projectId: number, name: string, withParts: boolean): Promise<void> {
+/** Save a file the server makes. When it cannot, the server's own sentence is thrown. */
+async function downloadFile(path: string, filename: string, params?: Record<string, unknown>): Promise<void> {
   try {
-    const r = await api.get(`/api/projects/${projectId}/quote.pdf`, { params: { parts: withParts }, responseType: 'blob' });
+    const r = await api.get(path, { params, responseType: 'blob' });
     const blobUrl = URL.createObjectURL(r.data as Blob);
     const a = document.createElement('a');
     a.href = blobUrl;
-    a.download = `${name.replace(/[^A-Za-z0-9._-]+/g, '-') || 'quote'}-quote.pdf`;
+    a.download = filename;
     document.body.appendChild(a);
     a.click();
     a.remove();
     window.setTimeout(() => URL.revokeObjectURL(blobUrl), 10_000);
   } catch (err) {
-    // A failed PDF request comes back as a blob; read the sentence out of it.
+    // A failed request comes back as a blob; read the sentence out of it.
     const data = (err as { response?: { data?: unknown } })?.response?.data;
     if (data instanceof Blob) {
       try {
@@ -380,6 +380,47 @@ export async function downloadQuotePdf(projectId: number, name: string, withPart
     }
     throw err;
   }
+}
+
+const fileStem = (name: string, fallback: string) => name.replace(/[^A-Za-z0-9._-]+/g, '-') || fallback;
+
+/** Download the client's quote as a PDF. */
+export async function downloadQuotePdf(projectId: number, name: string, withParts: boolean): Promise<void> {
+  await downloadFile(`/api/projects/${projectId}/quote.pdf`, `${fileStem(name, 'quote')}-quote.pdf`, { parts: withParts });
+}
+
+// --- Client jobs: the whole interior for one client -----------------------
+
+export async function listClientJobs(): Promise<ClientJobSummary[]> {
+  return (await api.get('/api/client-jobs')).data;
+}
+
+export async function createClientJob(name: string, data: ClientJobData): Promise<ClientJob> {
+  return (await api.post('/api/client-jobs', { name, data })).data;
+}
+
+export async function getClientJob(id: number): Promise<ClientJob> {
+  return (await api.get(`/api/client-jobs/${id}`)).data;
+}
+
+export async function saveClientJob(id: number, name: string, data: ClientJobData): Promise<ClientJob> {
+  return (await api.put(`/api/client-jobs/${id}`, { name, data })).data;
+}
+
+export async function deleteClientJob(id: number): Promise<void> {
+  await api.delete(`/api/client-jobs/${id}`);
+}
+
+export async function shareClientJob(id: number): Promise<{ share_url: string }> {
+  return (await api.post(`/api/client-jobs/${id}/share`)).data;
+}
+
+export async function unshareClientJob(id: number): Promise<void> {
+  await api.delete(`/api/client-jobs/${id}/share`);
+}
+
+export async function downloadJobPdf(id: number, name: string): Promise<void> {
+  await downloadFile(`/api/client-jobs/${id}/quote.pdf`, `${fileStem(name, 'job')}-quote.pdf`);
 }
 
 export async function getOrder(projectId: number): Promise<MaterialOrder> {
@@ -399,15 +440,7 @@ export async function saveVendorCheck(projectId: number, settings: VendorCheckSe
 }
 
 export async function downloadOrderCsv(projectId: number, name: string): Promise<void> {
-  const r = await api.get(`/api/projects/${projectId}/order.csv`, { responseType: 'blob' });
-  const blobUrl = URL.createObjectURL(r.data as Blob);
-  const a = document.createElement('a');
-  a.href = blobUrl;
-  a.download = `${name.replace(/[^A-Za-z0-9._-]+/g, '-') || 'project'}-order.csv`;
-  document.body.appendChild(a);
-  a.click();
-  a.remove();
-  window.setTimeout(() => URL.revokeObjectURL(blobUrl), 10_000);
+  await downloadFile(`/api/projects/${projectId}/order.csv`, `${fileStem(name, 'project')}-order.csv`);
 }
 
 export async function linearNest(payload: Record<string, unknown>): Promise<LinearPlan> {
