@@ -243,6 +243,8 @@ export interface SaaSProjectDetail extends SaaSProject {
   result?: ProcessResult;
   settings?: { overrides: PartOverrides; quote: QuoteInput | null };
   quote_totals?: QuoteTotals | null;
+  /** The client's link, while there is one. */
+  share_url?: string | null;
   board_prices?: BoardPrice[];
   home?: HomeInfo;
 }

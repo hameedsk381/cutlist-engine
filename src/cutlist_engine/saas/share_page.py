@@ -1,167 +1,107 @@
-"""Server-rendered public quote page for a shared project (no JS, no auth).
+"""The page a client opens from the designer's link: who it is from, what it covers and the price.
 
-Reads the stored result summary and renders a clean, printable one-pager:
-project header, headline numbers, parts table and sheet breakdown.
+It uses the same price lines as the PDF quote, so the two always agree. Everything about
+how the job is made (sheets, waste, sizes, costs, margin) stays with the designer and the
+workshop's own link. Without a saved quote there is no price here at all.
 """
 from __future__ import annotations
 
+import base64
 import html
-from datetime import datetime
+from typing import Any
 
-from .quote_pdf import area_label
+from .quote_pdf import area_label, money, price_lines
 
-_BRAND = """
+_STYLE = """
 :root { color-scheme: light; }
 * { box-sizing: border-box; }
-body { margin:0; font-family:'Segoe UI',system-ui,sans-serif; background:#f4f3ef; color:#1c2430; }
-.page { max-width: 900px; margin: 0 auto; padding: 32px 20px 64px; }
-.badge { display:inline-block; background:#0e5c4a; color:#fff; font-weight:700;
-         padding:6px 14px; border-radius:999px; font-size:13px; letter-spacing:.02em; }
-h1 { font-size: 30px; letter-spacing:-0.02em; margin: 16px 0 4px; }
-.meta { color:#5a6678; font-size:14px; }
-.cards { display:grid; grid-template-columns:repeat(auto-fit,minmax(170px,1fr)); gap:12px; margin:28px 0; }
-.card { background:#fff; border:1px solid #e3e1da; border-radius:14px; padding:16px 18px; }
-.card .k { font-size:13px; color:#5a6678; font-weight:600; }
-.card .v { font-size:26px; font-weight:800; letter-spacing:-0.02em; margin-top:4px; }
-.card .s { font-size:12px; color:#5a6678; margin-top:2px; }
-section { background:#fff; border:1px solid #e3e1da; border-radius:14px; padding:20px 22px; margin-bottom:16px; }
-h2 { font-size:17px; margin:0 0 12px; }
-table { width:100%; border-collapse:collapse; font-size:14px; }
-th { text-align:left; color:#5a6678; font-weight:600; border-bottom:1px solid #e3e1da; padding:8px 6px; }
-td { border-bottom:1px solid #f0efe9; padding:8px 6px; }
-tr:last-child td { border-bottom:none; }
-.num { font-variant-numeric: tabular-nums; }
-.foot { color:#5a6678; font-size:12px; margin-top:24px; text-align:center; }
-a { color:#0e5c4a; }
+body { margin:0; font-family:'Segoe UI',system-ui,sans-serif; background:#f4f3ef; color:#1c2430; line-height:1.5; }
+.page { max-width:680px; margin:0 auto; padding:24px 16px 56px; }
+.paper { background:#fff; border:1px solid #e0ddd4; border-top:5px solid var(--accent); border-radius:14px; padding:28px 24px; }
+.logo { max-height:72px; max-width:220px; display:block; margin-bottom:10px; }
+.studio { font-size:19px; font-weight:800; margin:0; } .small { font-size:14px; color:#4d5868; margin:2px 0; }
+h1 { font-size:26px; letter-spacing:-.01em; margin:4px 0 0; overflow-wrap:anywhere; }
+h2 { font-size:15px; margin:26px 0 8px; }
+.for { margin-top:26px; }
+table { width:100%; border-collapse:collapse; } td { padding:10px 0; border-bottom:1px solid #eae7df; vertical-align:top; overflow-wrap:anywhere; }
+td.amount { text-align:right; white-space:nowrap; padding-left:16px; font-variant-numeric:tabular-nums; }
+tr.total td { font-weight:800; font-size:20px; border-bottom:0; border-top:2px solid var(--accent); }
+.text { white-space:pre-line; margin:0; overflow-wrap:anywhere; } ul { margin:0; padding-left:20px; }
+.foot { text-align:center; color:#4d5868; font-size:12px; margin-top:18px; }
+@media print { body { background:#fff; } .page { padding:0; max-width:none; } .paper { border:0; } }
 """
 
 
-def _n(value) -> str:
-    """Format a dimension: whole floats as ints, others to 1 decimal."""
-    try:
-        f = float(value)
-    except (TypeError, ValueError):
-        return str(value)
-    return str(int(f)) if f.is_integer() else f"{f:.1f}"
+def _document(title: str, body: str, accent: str = "#0f766e") -> str:
+    return (
+        '<!DOCTYPE html><html lang="en"><head><meta charset="utf-8">'
+        '<meta name="viewport" content="width=device-width, initial-scale=1"><meta name="robots" content="noindex,nofollow">'
+        f"<title>{html.escape(title)}</title><style>{_STYLE}:root {{ --accent:{accent}; }}</style></head>"
+        f'<body><div class="page"><div class="paper">{body}</div></div></body></html>'
+    )
 
 
-def _fmt_money(value: float | None, currency: str) -> str:
-    if value is None:
-        return "—"
-    return f"{currency} {value:,.0f}"
+def render_missing() -> str:
+    return _document("Link not available", "<h1>This link is not available</h1><p>Please ask your designer for a new one.</p>")
+
+
+def _rupees(value: float, currency: str) -> str:
+    text = money(value, currency)
+    return text.replace("INR ", "₹", 1) if currency == "INR" else text
+
+
+def _studio(brand: dict[str, Any], logo_png: bytes | None) -> str:
+    e = html.escape
+    out = []
+    if logo_png:
+        out.append(f'<img class="logo" alt="{e(brand.get("studio_name") or "Logo")}" src="data:image/png;base64,{base64.b64encode(logo_png).decode()}">')
+    if brand.get("studio_name"):
+        out.append(f'<p class="studio">{e(brand["studio_name"])}</p>')
+    contact = " · ".join(e(brand[k]) for k in ("phone", "email") if brand.get(k))
+    tax_id = f'{e(brand.get("tax_name") or "Tax ID")}: {e(brand["tax_id"])}' if brand.get("tax_id") else ""
+    out += [f'<p class="small">{line}</p>' for line in (contact, e(brand.get("address") or ""), tax_id) if line]
+    return "".join(out)
 
 
 def render_share_page(
-    project_name: str, original_filename: str, created_at, summary: dict, quote: dict | None = None,
+    *, project_name: str, brand: dict[str, Any], logo_png: bytes | None = None,
+    summary: dict[str, Any] | None = None, totals: dict[str, Any] | None = None,
 ) -> str:
-    """Public, printable HTML for one project's result summary."""
+    """`summary` is None while there is no finished plan; `totals` is None when no quote is saved."""
     e = html.escape
-    material = summary.get("material_summary") or {}
-    currency = material.get("currency", "INR")
-    cutlist = summary.get("cutlist") or []
-    sheets = summary.get("sheets") or []
-
-    date_str = ""
-    if created_at:
-        if isinstance(created_at, datetime):
-            date_str = created_at.strftime("%d %b %Y")
-        else:
-            try:
-                date_str = datetime.fromisoformat(str(created_at)).strftime("%d %b %Y")
-            except ValueError:
-                date_str = str(created_at)[:10]
-
-    parts_rows = "".join(
-        f"<tr><td>{e(str(item.get('id', '')))}</td>"
-        f"<td class='num'>{e(_n(item.get('length', '')))} × {e(_n(item.get('width', '')))} × "
-        f"{e(_n(item.get('thickness', '')))} mm</td>"
-        f"<td class='num'>{e(str(item.get('quantity', '')))}</td>"
-        f"<td>{e(str(item.get('material', '')))}</td></tr>"
-        for item in cutlist
-    )
-
-    sheet_cards = "".join(
-        f"<tr><td>Sheet {e(str(s.get('sheet_id', '')))}"
-        + (" <em>(your offcut stock)</em>" if s.get("is_offcut_stock") else "")
-        + f"</td>"
-        f"<td>{e(_n(s.get('width', '')))} × {e(_n(s.get('height', '')))} mm</td>"
-        f"<td>{e(str(len(s.get('parts', []))))}</td>"
-        f"<td class='num'>{_n(round(float(s.get('utilization_percent', 0) or 0), 1))}%</td>"
-        f"<td class='num'>{e(_fmt_money(s.get('sheet_cost'), currency))}</td></tr>"
-        for s in sheets
-    )
-
-    if quote:
-        # A client sees the price, not the workshop's costs or margin.
-        by_area = quote.get("pricing") == "area"
-        price_note = (
-            f"{quote.get('area_sqft', 0):g} sq ft of front area" if by_area
-            else "material, edge banding, hardware and labour"
-        )
-        area_list = "".join(
-            f"<li>{e(area_label(a, quote.get('currency', currency)))}</li>" for a in quote.get("areas") or []
-        ) if by_area else ""
-        price_card = (
-            f'<div class="card"><div class="k">Quote total</div>'
-            f'<div class="v num">{e(_fmt_money(quote.get("total"), quote.get("currency", currency)))}</div>'
-            f'<div class="s">{price_note}</div></div>'
-        )
-        quote_block = ""
-        if quote.get("customer") or quote.get("note") or area_list:
-            quote_block = (
-                "<section><h2>Quote</h2>"
-                + (f"<p><strong>For:</strong> {e(quote['customer'])}</p>" if quote.get("customer") else "")
-                + (f"<ul>{area_list}</ul>" if area_list else "")
-                + (f"<p>{e(quote['note'])}</p>" if quote.get("note") else "")
-                + "</section>"
-            )
-        cost_header = ""
+    out = [_studio(brand, logo_png)]
+    if totals and totals.get("customer"):
+        out.append(f'<p class="small for">Prepared for <strong>{e(totals["customer"])}</strong></p><h1>{e(project_name)}</h1>')
     else:
-        price_card = (
-            f'<div class="card"><div class="k">Material cost</div>'
-            f'<div class="v num">{e(_fmt_money(material.get("total_material_cost"), currency))}</div>'
-            f'<div class="s">at listed sheet prices</div></div>'
-        )
-        quote_block = ""
-        cost_header = "<th>Cost</th>"
-    if quote:
-        sheet_cards = "".join(
-            f"<tr><td>Sheet {e(str(s.get('sheet_id', '')))}</td>"
-            f"<td>{e(_n(s.get('width', '')))} × {e(_n(s.get('height', '')))} mm</td>"
-            f"<td>{e(str(len(s.get('parts', []))))}</td>"
-            f"<td class='num'>{_n(round(float(s.get('utilization_percent', 0) or 0), 1))}%</td></tr>"
-            for s in sheets
-        )
+        out.append(f'<h1 class="for">{e(project_name)}</h1>')
 
-    return f"""<!DOCTYPE html>
-<html lang="en"><head><meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
-<title>{e(project_name)} — cutting plan quote</title>
-<style>{_BRAND}</style></head>
-<body><div class="page">
-<span class="badge">CutList</span>
-<h1>{e(project_name)}</h1>
-<p class="meta">Shared cutting plan · from {e(original_filename)}{(" · " + date_str) if date_str else ""}</p>
+    units = ((summary or {}).get("home") or {}).get("units") or []
+    if units:
+        listed = "".join(f"<li>{e(u['name'])}{f' × {u_n}' if (u_n := u['quantity']) > 1 else ''}</li>" for u in units)
+        out.append(f"<h2>What this covers</h2><ul>{listed}</ul>")
 
-<div class="cards">
-  <div class="card"><div class="k">Sheets to buy</div><div class="v num">{e(str(material.get("sheet_count", "—")))}</div><div class="s">18 mm plywood</div></div>
-  {price_card}
-  <div class="card"><div class="k">Wood used</div><div class="v num">{_n(round(float(material.get("utilization_percent", 0) or 0), 1))}%</div><div class="s">{_n(round(float(material.get("waste_percent", 0) or 0), 1))}% is left over</div></div>
-  <div class="card"><div class="k">Spare pieces worth keeping</div><div class="v num">{e(f"{(material.get('reusable_offcut_area') or 0):.1f}")} m²</div><div class="s">offcuts above 300 mm</div></div>
-</div>
-
-{quote_block}
-<section>
-  <h2>Parts list</h2>
-  <table><thead><tr><th>Part</th><th>Size (L × W × T)</th><th>Qty</th><th>Material</th></tr></thead>
-  <tbody>{parts_rows or "<tr><td colspan='4'>No parts yet — the plan is still being processed.</td></tr>"}</tbody></table>
-</section>
-
-<section>
-  <h2>Sheets</h2>
-  <table><thead><tr><th>Sheet</th><th>Size</th><th>Parts</th><th>Used</th>{cost_header}</tr></thead>
-  <tbody>{sheet_cards or "<tr><td colspan='5'>—</td></tr>"}</tbody></table>
-</section>
-
-<p class="foot">Generated with CutList — turn any 3D furniture model into a cut list, nested sheets and CNC files.</p>
-</div></body></html>"""
+    if summary is None:
+        out.append("<h2>Price</h2><p>This quote is still being prepared. Please open this link again later.</p>")
+    elif not totals:
+        out.append("<h2>Price</h2><p>The price is not ready yet. Your designer will share it with you.</p>")
+    else:
+        currency = totals.get("currency") or "INR"
+        priced = price_lines(totals, bool(brand.get("show_breakdown")), float(brand.get("tax_percent") or 0))
+        lines = priced["lines"]
+        if totals.get("pricing") == "area":  # the same lines, with the rupee sign the PDF's font does not have
+            lines = [(area_label(a, currency).replace(f" at {currency} ", " at ₹") if currency == "INR" else area_label(a, currency),
+                      a["amount"]) for a in totals["areas"]]
+        rows = [(label, amount, "") for label, amount in lines]
+        if priced["tax"]:
+            rows.append(("Total before tax" if lines else "Price", priced["total"], ""))
+            rows.append((f"{brand.get('tax_name') or 'Tax'} {float(brand['tax_percent']):g}%", priced["tax"], ""))
+        rows.append(("Total (including tax)" if priced["tax"] else "Total", priced["grand"], ' class="total"'))
+        cells = "".join(f'<tr{style}><td>{e(label)}</td><td class="amount">{e(_rupees(amount, currency))}</td></tr>'
+                        for label, amount, style in rows)
+        out.append(f"<h2>Price</h2><table><tbody>{cells}</tbody></table>")
+        if totals.get("note"):
+            out.append(f'<h2>Notes</h2><p class="text">{e(totals["note"])}</p>')
+        if brand.get("terms"):
+            out.append(f'<h2>Terms</h2><p class="text">{e(brand["terms"])}</p>')
+    return _document(project_name, "".join(out), brand.get("accent") or "#0f766e").replace(
+        "</div></div></body>", '</div><p class="foot">Prepared with CutList</p></div></body>')

@@ -300,7 +300,7 @@ def test_share_link_public_readonly(client):
     process_claimed_job(created["project"]["job"]["id"])
     r = client.get(share_url)
     assert r.status_code == 200
-    assert "Parts list" in r.text
+    assert "Fancy wardrobe" in r.text and "price is not ready yet" in r.text
 
     # unsharing kills the link
     assert client.delete(f"/api/projects/{pid}/share", headers=_auth(token)).status_code == 200
@@ -639,12 +639,13 @@ def test_quote_totals_and_share_page_hides_costs(client):
 
     share = client.post(f"/api/projects/{body['id']}/share", headers=_auth(token)).json()["share_url"]
     page = client.get(share).text
-    assert "Quote total" in page and "10,200" in page and "Mrs Rao" in page
+    assert "Total" in page and "₹10,200" in page and "Mrs Rao" in page
     assert "Material cost" not in page and "6,000" not in page and "1,700" not in page
 
-    # Removing the quote brings the plain material view back.
+    # Without a quote the client sees no price, and never what the material costs.
     client.put(f"/api/projects/{body['id']}/settings", json={"quote": None}, headers=_auth(token))
-    assert "Material cost" in client.get(share).text
+    page = client.get(share).text
+    assert "price is not ready yet" in page and "Material cost" not in page and "6,000" not in page and "3,000" not in page
 
 
 def test_quote_rejects_bad_margin(client):

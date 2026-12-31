@@ -21,7 +21,7 @@ from .home import change_units, home_status, load_units, new_home_config, normal
 from .prices import board_prices, normalise_prices, reprice, reprice_report, update_config
 from .queue import enqueue
 from .quote import normalise_quote, quote_totals
-from .brand import brand_dir
+from .brand import brand_dir, load_brand, logo_path
 from .ratelimit import limit
 from .security import (
     create_access_token,
@@ -33,7 +33,7 @@ from .security import (
     user_for_reset_token,
     verify_password,
 )
-from .share_page import render_share_page
+from .share_page import render_missing, render_share_page
 from .storage import ALLOWED_SUFFIXES, artifacts_dir, project_dir, safe_resolve, save_model
 
 router = APIRouter()
@@ -248,6 +248,7 @@ def share_project(project_id: int, user: User = Depends(get_current_user), db: S
     return {
         "share_url": f"/share/{project.share_token}",
         "has_result": job is not None and job.status == "done",
+        "has_quote": bool(json.loads(project.config_json or "{}").get("quote")),
     }
 
 
@@ -261,25 +262,20 @@ def unshare_project(project_id: int, user: User = Depends(get_current_user), db:
 
 @router.get("/share/{token}", response_class=HTMLResponse)
 def public_share(token: str, db: Session = Depends(get_db)):
+    """The client's page. It never carries costs, sheet counts, sizes or margin."""
+    headers = {"Cache-Control": "no-store", "X-Robots-Tag": "noindex, nofollow", "Referrer-Policy": "no-referrer"}
     project = db.query(Project).filter(Project.share_token == token).first()
     if project is None:
-        return HTMLResponse(
-            "<body style='font-family:sans-serif;text-align:center;padding:60px'>"
-            "<h2>This shared link is not available</h2>"
-            "<p><a href='/'>Open CutList</a></p></body>", status_code=404,
-        )
+        return HTMLResponse(render_missing(), status_code=404, headers=headers)
     job = _latest_done_job(project, db)
-    summary = json.loads(job.result_json) if job is not None and job.result_json else None
-    if summary is None:
-        return HTMLResponse(
-            "<body style='font-family:sans-serif;text-align:center;padding:60px'>"
-            f"<h2>{project.name}</h2><p>The cutting plan is still being prepared.</p></body>",
-        )
-    quote = json.loads(project.config_json or "{}").get("quote")
+    gated = job is not None and bool(json.loads(job.artifacts_json or "{}").get("gated"))
+    # A plan whose sizes could not be trusted has no price a client should see.
+    summary = json.loads(job.result_json) if job is not None and job.result_json and not gated else None
+    logo = logo_path(project.user_id)
     return HTMLResponse(render_share_page(
-        project.name, project.original_filename, project.created_at, summary,
-        quote=quote_totals(summary, quote),
-    ))
+        project_name=project.name, brand=load_brand(project.user), logo_png=logo.read_bytes() if logo.exists() else None,
+        summary=summary, totals=quote_totals(summary, json.loads(project.config_json or "{}").get("quote")),
+    ), headers=headers)
 
 
 def _latest_done_job(project: Project, db: Session) -> Job | None:
@@ -405,6 +401,7 @@ def _project_payload(project: Project, db: Session, include_result: bool = False
     config = json.loads(project.config_json or "{}")
     payload["is_home"] = "home" in config
     if include_result:
+        payload["share_url"] = f"/share/{project.share_token}" if project.share_token else None
         payload["settings"] = {"overrides": config.get("overrides") or {}, "quote": config.get("quote")}
         if job is not None and job.status == "done" and job.result_json:
             payload["result"] = json.loads(job.result_json)

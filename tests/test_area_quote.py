@@ -84,7 +84,7 @@ def test_the_model_is_measured_and_the_client_sees_area_and_rate_only(client):  
     assert "15.5 sq ft at INR 1,400 per sq ft" in text and "INR 21,700" in text
 
     page = client.get(client.post(f"{base}/share", headers=headers).json()["share_url"]).text
-    assert "15.5 sq ft of front area" in page and "Bookshelf &lt;b&gt;" in page
+    assert "15.5 sq ft at ₹1,400 per sq ft" in page and "₹21,700" in page and "Bookshelf &lt;b&gt;" in page
     for hidden in ("7654", "7,654", "margin"):
         assert hidden not in text and hidden not in page.split("</style>")[1]
 

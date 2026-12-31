@@ -557,4 +557,10 @@ const HI: Record<string, string> = {
   'Save the note': 'नोट सेव करें',
   'Turn the link off': 'लिंक बंद करें',
   'Anyone with this link can open it. Do not put prices in the note or in the project name.': 'जिसके पास यह लिंक है वह इसे खोल सकता है। नोट या प्रोजेक्ट के नाम में क़ीमत न लिखें।',
+  // ---- Client link ----
+  'Your client sees the price, never your costs, margin or parts list.': 'ग्राहक को क़ीमत दिखती है, आपकी लागत, मार्जिन या पार्ट की लिस्ट कभी नहीं।',
+  'Link for your client': 'ग्राहक के लिए लिंक',
+  'Shows your studio details, what the job covers and the price, always up to date. It opens without signing in.': 'इसमें आपके स्टूडियो की जानकारी, काम में क्या शामिल है और क़ीमत दिखती है, हमेशा ताज़ा। यह बिना साइन इन के खुलता है।',
+  'No quote is saved yet, so the link shows no price.': 'अभी कोई कोटेशन सेव नहीं है, इसलिए लिंक पर क़ीमत नहीं दिखेगी।',
+  'Turn this link off? Your client will not be able to open it any more, and a new link will have a different address.': 'यह लिंक बंद करें? ग्राहक इसे फिर नहीं खोल पाएगा, और नए लिंक का पता अलग होगा।',
 };

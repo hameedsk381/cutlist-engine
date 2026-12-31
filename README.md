@@ -52,7 +52,7 @@ projects, and a DB-backed async job queue with a separate worker process.
 | `GET  /api/projects/{id}` | project detail incl. result + artifacts when done |
 | `POST /api/projects/{id}/jobs` | re-run processing |
 | `POST /api/projects/{id}/share` · `DELETE …/share` | create / revoke a public read-only quote link |
-| `GET  /share/{token}` | public, printable cutting-plan page (no auth, no JS) |
+| `GET  /share/{token}` | the client's page: studio details and price, no costs or parts (no auth, no JS) |
 | `POST /api/projects/{id}/offcuts` | save a finished plan's reusable leftovers to your shelf |
 | `GET  /api/offcuts` · `DELETE /api/offcuts/{id}` | list / discard shelf pieces (reserved pieces cannot be deleted) |
 | `GET  /api/projects/{id}/download/{file}` | download any artifact (auth-scoped) |
@@ -243,7 +243,7 @@ In the web app it is the **Cut lengths** button on the projects page.
 On a finished plan, **Edge banding** sets tape per part (front edge, both
 long edges, or all four) and re-runs the plan with the reduced cut sizes and
 a tape total. **Quote for your customer** adds labour, hardware, tape price
-and margin; the shared link then shows the quote total and hides your costs.
+and margin; the shared link then shows the price and hides your costs. Without a quote it shows no price.
 Both are saved with `PUT /api/projects/{id}/settings`.
 
 ## AI layer

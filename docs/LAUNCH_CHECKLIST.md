@@ -41,7 +41,7 @@ Tick each line before you open sign-ups.
 - Sign-in tokens last 7 days and stay valid after a password reset.
 - Rate-limit counts are per process and reset on restart.
 - Grain and edge banding are not read from SketchUp; shaped boards are planned as full rectangles.
-- The downloadable `sheet_layout.html` and the share page still use the older sheet drawing.
+- The downloadable `sheet_layout.html` still uses the older sheet drawing.
 - STEP import is unverified.
 - Test projects #12, #13 and #16–#19 on the live account can now be deleted from the project list.
 - The Git history of this public repository still contains files removed in the launch cleanup,

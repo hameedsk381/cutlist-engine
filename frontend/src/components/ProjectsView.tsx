@@ -61,6 +61,7 @@ export default function ProjectsView({ user, onSignOut }: Props) {
   const [quoteTotals, setQuoteTotals] = useState<QuoteTotals | null>(null);
   const [boardPrices, setBoardPrices] = useState<BoardPrice[]>([]);
   const [home, setHome] = useState<HomeInfo | null>(null);
+  const [shareUrl, setShareUrl] = useState<string | null>(null);
   const [loaded, setLoaded] = useState(false);
   const pollRef = useRef<number | null>(null);
 
@@ -125,6 +126,7 @@ export default function ProjectsView({ user, onSignOut }: Props) {
       setQuoteTotals(detail.quote_totals ?? null);
       setBoardPrices(detail.board_prices ?? []);
       setHome(detail.home ?? null);
+      setShareUrl(detail.share_url ?? null);
       setFinalized({
         gated: !!job?.gated,
         artifacts: (job?.artifacts ?? []).map((a) => ({
@@ -350,11 +352,11 @@ export default function ProjectsView({ user, onSignOut }: Props) {
   const handleShare = async (projectId: number) => {
     setError(null);
     try {
-      const { share_url } = await shareProject(projectId);
+      const { share_url, has_quote } = await shareProject(projectId);
       const full = `${window.location.origin}${share_url}`;
       try {
         await navigator.clipboard.writeText(full);
-        setNotice(`Link for your client copied: ${full}`);
+        setNotice(`Link for your client copied: ${full}${has_quote ? '' : '. No quote is saved yet, so it shows no price.'}`);
       } catch {
         setNotice(`Anyone with this link can view the plan: ${full}`);
       }
@@ -493,7 +495,7 @@ export default function ProjectsView({ user, onSignOut }: Props) {
               <EdgeBandingCard key={`band-${active.id}`} result={result} saved={savedOverrides} onApply={handleApplyBanding} busy={!!busy} />
               <OrderCard key={`order-${active.id}`} projectId={active.id} projectName={active.name} result={result} onSaved={() => setOrderVersion(v => v + 1)} />
               <VendorCheckCard key={`vendor-${active.id}`} projectId={active.id} result={result} orderVersion={orderVersion} />
-              <QuoteCard key={`quote-${active.id}-${JSON.stringify(quote)}`} result={result} saved={quote} totals={quoteTotals} boardPrices={boardPrices} onSave={handleSaveQuote} busy={!!busy} projectId={active.id} projectName={active.name} />
+              <QuoteCard key={`quote-${active.id}-${JSON.stringify(quote)}`} result={result} saved={quote} totals={quoteTotals} boardPrices={boardPrices} onSave={handleSaveQuote} busy={!!busy} projectId={active.id} projectName={active.name} shareUrl={shareUrl} onShareUrl={setShareUrl} />
               <WorkshopCard key={`workshop-${active.id}`} projectId={active.id} result={result} orderVersion={orderVersion} />
               <BrandCard />
             </>

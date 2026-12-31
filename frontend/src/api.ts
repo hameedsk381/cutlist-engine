@@ -277,7 +277,7 @@ export async function revokeApiKey(id: number): Promise<void> {
   await api.delete(`/auth/api-keys/${id}`);
 }
 
-export async function shareProject(id: number): Promise<{ share_url: string; has_result: boolean }> {
+export async function shareProject(id: number): Promise<{ share_url: string; has_result: boolean; has_quote: boolean }> {
   const r = await api.post(`/api/projects/${id}/share`);
   return r.data;
 }
