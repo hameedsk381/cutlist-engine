@@ -9,6 +9,7 @@ import type { ClientJob, ClientJobData, ClientJobSummary, JobItem, JobRoom, JobU
 import { ClientLink } from './ClientLink';
 import { ApprovalPanel } from './ApprovalPanel';
 import { MoneyPanel, StagesEditor } from './MoneyPanel';
+import { PurchasesPanel } from './PurchasesPanel';
 import { VERSION_STATUS } from '../format';
 
 interface Props {
@@ -65,7 +66,7 @@ export default function JobsView({ projects, openId, onOpenIdChange, onOpenProje
     finally { setBusy(false); }
   };
   const remove = async (job: ClientJobSummary) => {
-    if (!window.confirm(tf('Delete the job "{name}"? Its quote, client link, approvals and payment records are removed for good. Your cutting projects are kept.', { name: job.name }))) return;
+    if (!window.confirm(tf('Delete the job "{name}"? Its quote, client link, approvals, orders and payment records are removed for good. Your cutting projects are kept.', { name: job.name }))) return;
     try { await deleteClientJob(job.id); await refresh(); } catch (err) { setError(friendlyError(err, t('Could not delete the job.'))); }
   };
 
@@ -271,6 +272,7 @@ function JobEditor({ id, projects, onBack, onOpenProject }: EditorProps) {
         )}
       </section>
 
+      <PurchasesPanel job={job} onJob={setJob} />
       <MoneyPanel job={job} onJob={setJob} />
     </div>
   );

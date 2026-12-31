@@ -108,6 +108,9 @@ class ClientJob(Base):
     payments: Mapped[list["JobPayment"]] = relationship(
         back_populates="job", cascade="all, delete-orphan"
     )
+    purchases: Mapped[list["Purchase"]] = relationship(
+        back_populates="job", cascade="all, delete-orphan"
+    )
 
 
 class QuoteVersion(Base):
@@ -145,9 +148,35 @@ class JobPayment(Base):
     method: Mapped[str] = mapped_column(String(16), default="other")
     party: Mapped[str] = mapped_column(String(120), default="")
     note: Mapped[str] = mapped_column(String(200), default="")
+    purchase_id: Mapped[int | None] = mapped_column(Integer, nullable=True, index=True)
+    """The vendor order this money was paid for, if any."""
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=utcnow)
 
     job: Mapped[ClientJob] = relationship(back_populates="payments")
+
+
+class Purchase(Base):
+    """An order to a vendor for a client job (see purchases.py)."""
+    __tablename__ = "purchases"
+    __table_args__ = (UniqueConstraint("job_id", "number"),)
+
+    id: Mapped[int] = mapped_column(primary_key=True)
+    job_id: Mapped[int] = mapped_column(ForeignKey("client_jobs.id"), index=True)
+    number: Mapped[int] = mapped_column(Integer)
+    vendor: Mapped[str] = mapped_column(String(120))
+    phone: Mapped[str] = mapped_column(String(40), default="")
+    note: Mapped[str] = mapped_column(String(300), default="")
+    expected: Mapped[str] = mapped_column(String(10), default="")
+    """The date it is needed by, YYYY-MM-DD, or empty."""
+    extra_paise: Mapped[int] = mapped_column(BigInteger, default=0)
+    """Tax and transport on top of the lines."""
+    lines_json: Mapped[str] = mapped_column(Text)
+    status: Mapped[str] = mapped_column(String(16), default="draft")
+    """draft | ordered | cancelled"""
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=utcnow)
+    ordered_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
+
+    job: Mapped[ClientJob] = relationship(back_populates="purchases")
 
 
 class ApiKey(Base):

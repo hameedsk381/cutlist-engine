@@ -62,6 +62,9 @@ def _ensure_columns() -> None:
         "client_jobs": [
             "reached_json TEXT",
         ],
+        "job_payments": [
+            "purchase_id INTEGER",
+        ],
     }
     with engine.connect() as conn:
         from sqlalchemy import inspect

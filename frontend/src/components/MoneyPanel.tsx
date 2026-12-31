@@ -135,6 +135,7 @@ export function MoneyPanel({ job, onJob }: { job: ClientJob; onJob: (job: Client
           {profit.before_tax !== null && <tr><td>{t('Agreed price before tax')}</td><td className="num">{money(profit.before_tax)}</td></tr>}
           <tr><td>{t('Your planned cost')}</td><td className="num">{money(profit.planned_cost)}</td></tr>
           <tr><td>{t('Spent so far')}</td><td className="num">{money(profit.spent)}</td></tr>
+          {profit.owed > 0 && <tr><td>{t('Ordered and still to pay')}</td><td className="num">{money(profit.owed)}</td></tr>}
           <tr><td>{t('Cash in hand from this job')}</td><td className="num">{money(profit.in_hand)}</td></tr>
           {profit.expected !== null && (
             <tr className="quote-total" style={profit.expected < 0 ? { color: 'var(--danger)' } : undefined}>
@@ -142,7 +143,7 @@ export function MoneyPanel({ job, onJob }: { job: ClientJob; onJob: (job: Client
             </tr>
           )}
         </tbody></table>
-        {profit.over_plan > 0 && <p className="small" style={{ color: 'var(--danger)' }}>{tf('You have spent {amount} more than you planned.', { amount: money(profit.over_plan) })}</p>}
+        {profit.over_plan > 0 && <p className="small" style={{ color: 'var(--danger)' }}>{tf('You have spent or ordered {amount} more than you planned.', { amount: money(profit.over_plan) })}</p>}
         {job.priced.uncosted > 0 && <p className="small" style={{ color: 'var(--warn)' }}>{tf('Lines with no planned cost: {count}. Expect to keep less than this.', { count: job.priced.uncosted })}</p>}
         {!!profit.tax && <p className="small muted">{tf('{amount} of the agreed price is tax, which is not yours to keep. Record spending as you paid it, with its tax.', { amount: money(profit.tax) })}</p>}
       </div>
@@ -150,13 +151,14 @@ export function MoneyPanel({ job, onJob }: { job: ClientJob; onJob: (job: Client
   );
 }
 
-function EntryForm({ direction, suggested, busy, onAdd }: {
-  direction: PaymentEntry['direction']; suggested: number; busy: boolean; onAdd: (entry: Omit<PaymentEntry, 'id'>) => Promise<void>;
+/** One payment in or out. `fixedParty` is a vendor already known from their order. */
+export function EntryForm({ direction, suggested, busy, onAdd, fixedParty }: {
+  direction: PaymentEntry['direction']; suggested: number; busy: boolean; fixedParty?: string; onAdd: (entry: Omit<PaymentEntry, 'id'>) => Promise<void>;
 }) {
   const [amount, setAmount] = useState(suggested ? String(suggested) : '');
   const [date, setDate] = useState(today);
   const [method, setMethod] = useState<PaymentEntry['method']>('upi');
-  const [party, setParty] = useState('');
+  const [party, setParty] = useState(fixedParty ?? '');
   const [note, setNote] = useState('');
   const spent = direction === 'out';
   return (
@@ -170,7 +172,7 @@ function EntryForm({ direction, suggested, busy, onAdd }: {
             {METHODS.map(x => <option key={x.value} value={x.value}>{t(x.label)}</option>)}
           </select>
         </div>
-        {spent && <div className="field"><label htmlFor="pay-party">{t('Paid to')}</label><input id="pay-party" className="input" maxLength={120} required value={party} placeholder={t('Example: Ravi, plywood')} onChange={e => setParty(e.target.value)} /></div>}
+        {spent && !fixedParty && <div className="field"><label htmlFor="pay-party">{t('Paid to')}</label><input id="pay-party" className="input" maxLength={120} required value={party} placeholder={t('Example: Ravi, plywood')} onChange={e => setParty(e.target.value)} /></div>}
         <div className="field"><label htmlFor="pay-note">{t('Note (optional)')}</label><input id="pay-note" className="input" maxLength={200} value={note} placeholder={t('Example: UPI reference')} onChange={e => setNote(e.target.value)} /></div>
       </div>
       <button type="submit" className="btn btn-primary" disabled={busy} style={{ justifySelf: 'start', marginTop: 8 }}>{t(spent ? 'Record what you spent' : 'Record what you received')}</button>

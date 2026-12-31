@@ -146,20 +146,25 @@ def standing(job: ClientJob, approved: QuoteVersion | None, entries: list[JobPay
     }
 
 
-def profit(approved: QuoteVersion | None, entries: list[JobPayment], planned_cost: int) -> dict[str, Any]:
-    """The designer's side only. Tax is left out, because it is not theirs to keep."""
+def profit(
+    approved: QuoteVersion | None, entries: list[JobPayment], planned_cost: int, owed: int = 0,
+) -> dict[str, Any]:
+    """The designer's side only. Tax is left out, because it is not theirs to keep.
+
+    `owed` is the paise promised to vendors and not paid yet: spent in all but name."""
     spent = sum(e.paise for e in entries if e.direction == "out")
     received = sum(e.paise for e in entries if e.direction == "in")
-    out = {"spent": rupees_of(spent), "planned_cost": planned_cost, "in_hand": rupees_of(received - spent),
-           "before_tax": None, "tax": None, "expected": None, "over_plan": rupees_of(max(0, spent - planned_cost * 100))}
+    gone = spent + owed
+    out = {"spent": rupees_of(spent), "owed": rupees_of(owed), "planned_cost": planned_cost, "in_hand": rupees_of(received - spent),
+           "before_tax": None, "tax": None, "expected": None, "over_plan": rupees_of(max(0, gone - planned_cost * 100))}
     if approved is not None:
         copy = json.loads(approved.snapshot_json)
-        # Until spending passes the plan the plan is the better guess; after that, what was spent is.
+        # Until money gone passes the plan the plan is the better guess; after that, the real figure is.
         out |= {"before_tax": copy["total"], "tax": copy["tax"],
-                "expected": rupees_of(copy["total"] * 100 - max(spent, planned_cost * 100))}
+                "expected": rupees_of(copy["total"] * 100 - max(gone, planned_cost * 100))}
     return out
 
 
 def entry_payload(entry: JobPayment) -> dict[str, Any]:
     return {"id": entry.id, "direction": entry.direction, "amount": rupees_of(entry.paise), "date": entry.day,
-            "method": entry.method, "party": entry.party, "note": entry.note}
+            "method": entry.method, "party": entry.party, "note": entry.note, "purchase_id": entry.purchase_id}

@@ -299,6 +299,52 @@ export interface PaymentEntry {
   method: 'upi' | 'bank' | 'cash' | 'cheque' | 'other';
   party: string;
   note: string;
+  /** The vendor order it was paid for, if any. */
+  purchase_id?: number | null;
+}
+
+export interface PurchaseLine {
+  group: string;
+  item: string;
+  detail: string;
+  unit: string;
+  quantity: number;
+  rate: number;
+}
+
+export interface PurchaseDraft {
+  vendor: string;
+  phone: string;
+  note: string;
+  /** YYYY-MM-DD, or empty. */
+  expected: string;
+  /** Tax and transport on top of the lines. */
+  extra: number;
+  lines: PurchaseLine[];
+}
+
+export interface PurchaseOrder extends PurchaseDraft {
+  id: number;
+  name: string;
+  status: 'draft' | 'ordered' | 'cancelled';
+  /** The status, with deliveries taken into account. */
+  state: 'draft' | 'ordered' | 'part' | 'received' | 'cancelled';
+  lines: (PurchaseLine & { received: number })[];
+  value: number;
+  paid: number;
+  owed: number;
+  overpaid: number;
+  message: string;
+}
+
+export interface Purchases {
+  need: (Omit<PurchaseLine, 'rate'> & { key: string; rate: number | null; unsure: boolean; ordered: number; left: number; over: number })[];
+  notes: string[];
+  /** Bought for the plan, but the plan no longer asks for it. */
+  unmatched: string[];
+  /** Newest first. */
+  orders: PurchaseOrder[];
+  vendors: { name: string; phone: string }[];
 }
 
 export interface JobMoney {
@@ -313,7 +359,7 @@ export interface JobMoney {
   entries: PaymentEntry[];
   /** Never shown to the client. */
   profit: {
-    spent: number; planned_cost: number; in_hand: number; over_plan: number;
+    spent: number; owed: number; planned_cost: number; in_hand: number; over_plan: number;
     before_tax: number | null; tax: number | null; expected: number | null;
   };
 }

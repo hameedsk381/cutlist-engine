@@ -1,4 +1,4 @@
-import type { AssistantAnswer, BrandProfile, ClientJob, ClientJobData, ClientJobSummary, HomeUnitInput, MaterialOrder, OrderSettings, LinearPlan, PartOverrides, PaymentEntry, QuoteInput, VendorCheck, VendorCheckSettings, WorkshopLink } from './types';
+import type { AssistantAnswer, BrandProfile, ClientJob, ClientJobData, ClientJobSummary, HomeUnitInput, MaterialOrder, OrderSettings, LinearPlan, PartOverrides, PaymentEntry, PurchaseDraft, Purchases, QuoteInput, VendorCheck, VendorCheckSettings, WorkshopLink } from './types';
 import axios from 'axios';
 import type {
   ExtractResult, FinalizeResult, ProcessResult, ReviewDecisions,
@@ -439,6 +439,37 @@ export async function deleteJobPayment(id: number, paymentId: number): Promise<C
 
 export async function setReachedStages(id: number, stages: string[]): Promise<ClientJob> {
   return (await api.put(`/api/client-jobs/${id}/reached`, { stages })).data;
+}
+
+const purchasesUrl = (job: number, order?: number) => `/api/client-jobs/${job}/purchases${order === undefined ? '' : `/${order}`}`;
+
+export async function getPurchases(job: number): Promise<Purchases> {
+  return (await api.get(purchasesUrl(job))).data;
+}
+
+export async function addPurchase(job: number, draft: PurchaseDraft): Promise<Purchases> {
+  return (await api.post(purchasesUrl(job), draft)).data;
+}
+
+export async function editPurchase(job: number, order: number, draft: PurchaseDraft): Promise<Purchases> {
+  return (await api.put(purchasesUrl(job, order), draft)).data;
+}
+
+/** Mark a draft as ordered. The designer sends it to the vendor; nothing is sent from here. */
+export async function placePurchase(job: number, order: number): Promise<Purchases> {
+  return (await api.post(`${purchasesUrl(job, order)}/place`)).data;
+}
+
+export async function setPurchaseReceived(job: number, order: number, received: number[]): Promise<Purchases> {
+  return (await api.put(`${purchasesUrl(job, order)}/received`, { received })).data;
+}
+
+export async function cancelPurchase(job: number, order: number): Promise<Purchases> {
+  return (await api.post(`${purchasesUrl(job, order)}/cancel`)).data;
+}
+
+export async function deletePurchase(job: number, order: number): Promise<Purchases> {
+  return (await api.delete(purchasesUrl(job, order))).data;
 }
 
 /** The quote as it is now, or one fixed version of it. */

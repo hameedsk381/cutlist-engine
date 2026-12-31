@@ -67,6 +67,7 @@ from .saas.brand_routes import router as saas_brand_router
 from .saas.order_routes import router as saas_order_router
 from .saas.workshop_routes import router as saas_workshop_router
 from .saas.client_job_routes import router as saas_client_job_router
+from .saas.purchase_routes import router as saas_purchase_router
 from .saas.skp_routes import router as saas_skp_router
 from .outputs import (
     write_cutlist_csv,
@@ -167,6 +168,7 @@ app.include_router(saas_brand_router)
 app.include_router(saas_order_router)
 app.include_router(saas_workshop_router)
 app.include_router(saas_client_job_router)
+app.include_router(saas_purchase_router)
 app.include_router(saas_skp_router)
 
 FRONTEND_DIR = Path(

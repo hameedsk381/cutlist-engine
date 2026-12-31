@@ -13,7 +13,8 @@ from sqlalchemy.orm import Session
 from . import approval, emailer, job_money
 from .brand import load_brand, logo_path
 from .client_job import client_totals, load_projects, normalise_job, price_job
-from .models import ClientJob, JobPayment, QuoteVersion, User
+from .models import ClientJob, JobPayment, Purchase, QuoteVersion, User
+from .purchases import owed_paise
 from .quote_pdf import build_quote_pdf
 from .ratelimit import limit
 from .security import get_current_user, get_db
@@ -45,7 +46,8 @@ def _payload(job: ClientJob, db: Session) -> dict:
     return {
         "id": job.id, "name": job.name, "data": data, "priced": priced, "approval": approval.payload(job, current, db),
         "money": {
-            **job_money.standing(job, approved, entries), "profit": job_money.profit(approved, entries, priced["cost"]),
+            **job_money.standing(job, approved, entries), "profit": job_money.profit(
+                approved, entries, priced["cost"], owed_paise(db.query(Purchase).filter(Purchase.job_id == job.id).all(), entries)),
             "entries": [job_money.entry_payload(entry) for entry in entries],
         },
         "share_url": f"/quote/{job.share_token}" if job.share_token else None,
@@ -192,7 +194,14 @@ def add_payment(job_id: int, payload: dict, user: User = Depends(get_current_use
         raise HTTPException(422, str(exc)) from exc
     if db.query(JobPayment).filter(JobPayment.job_id == job.id).count() >= job_money.MAX_ENTRIES:
         raise HTTPException(422, f"A job can have at most {job_money.MAX_ENTRIES} payments.")
-    db.add(JobPayment(job_id=job.id, **entry))
+    purchase_id = payload.get("purchase_id")
+    if purchase_id is not None:
+        order = db.get(Purchase, purchase_id) if isinstance(purchase_id, int) else None
+        if order is None or order.job_id != job.id or entry["direction"] != "out":
+            raise HTTPException(422, "That order does not belong to this job.")
+        if order.status == "draft":
+            raise HTTPException(409, "Mark the order as placed before you pay for it.")
+    db.add(JobPayment(job_id=job.id, purchase_id=purchase_id, **entry))
     db.commit()
     return _payload(job, db)
 

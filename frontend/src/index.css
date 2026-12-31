@@ -558,6 +558,11 @@ table.cut .qty { font-weight: 800; font-size: 17px; }
 .money-tiles strong { font-size: 18px; }
 .entry-row { display: grid; grid-template-columns: minmax(0, 1fr) auto 40px; gap: 8px; align-items: center; min-height: 48px; border-bottom: 1px solid var(--border); }
 .entry-row .btn { padding: 0; min-width: 40px; }
+.need-row { display: grid; grid-template-columns: 24px minmax(0, 1fr) auto; gap: 8px; align-items: center; min-height: 48px; padding: 4px 0; border-bottom: 1px solid var(--border); }
+.need-row > :last-child { text-align: right; }
+.deliver-row { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 8px; align-items: center; min-height: 40px; border-bottom: 1px solid var(--border); padding: 4px 0; }
+.deliver-box { display: flex; align-items: center; gap: 6px; white-space: nowrap; }
+.deliver-box .input { width: 72px; min-height: 44px; padding: 6px 8px; }
 .quote-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 12px; }
 .quote-grid .input-row .input { max-width: none; }
 table.quote-lines tbody tr { cursor: default; }

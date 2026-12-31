@@ -129,6 +129,24 @@ When a job's quote is ready, press **Send version 1 for approval**. That fixes t
 - An entry can be removed if it was typed by mistake, not edited. Deleting a job deletes its payment records.
 - This is not an accounts book. Give your accountant the real bills and bank statement, and ask them about GST and TDS.
 
+### Purchases
+
+Open **Purchases** on a client job to see everything its carpentry needs: boards, laminate, edge tape and hardware from all its cutting plans, added up.
+
+1. Tick what you want from one vendor and press **Order … ticked**. Type the vendor, the rates you agreed, and tax or transport. You can add anything else by hand. Save it as a draft.
+2. Press **Copy the order** and send it to the vendor yourself. The message has the items, the delivery address and the date. It leaves out your client's name. CutList does not send it.
+3. Press **I have ordered this**. The items and rates are then fixed.
+4. When a delivery comes, type how much of each came, or press **Everything came**.
+5. Press **Record a payment** as you pay. It is also added to the job's money spent.
+
+- **Plan units together first.** If a whole home is made of exactly the same units as the job, its list is used, because sharing sheets needs fewer. If one of its units has changed since, a note asks you to plan the home again.
+- **Nothing is bought twice.** The list shows what is already in orders, drafts included, and what is left.
+- **Hardware marked "suggested"** was worked out from part names. Check it before you order.
+- **Orders count as costs** as soon as they are placed. What you still owe vendors is in **What you keep**, so the profit does not look better than it is.
+- **Cancel the rest** drops what has not come. What came stays counted and still has to be paid for.
+- If you rename a board or change a design after ordering, a warning lists what you ordered that the plan no longer asks for.
+- Material for other work, such as paint or tiles, is not in the list. Add it by hand.
+
 ### Whole home
 
 Plan a kitchen, wardrobes and other units as one job. Finish each unit as its own project first, then press **Whole home** on the projects page, tick the units, say how many of each and what to call them, and press **Plan units together**.
