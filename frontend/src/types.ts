@@ -80,7 +80,8 @@ export interface MaterialSummary {
   waste_percent: number;
   utilization_percent: number;
   reusable_offcut_area: number;
-  total_material_cost: number;
+  /** Left out for staff. */
+  total_material_cost?: number;
   currency: string;
 }
 
@@ -202,6 +203,58 @@ export interface SaaSUser {
   email: string;
   plan: string;
   email_verified: boolean;
+  /** owner and partner see everything; staff see no money. */
+  role: 'owner' | TeamRole;
+  /** The firm whose work a member shares. Null for an owner. */
+  firm: string | null;
+}
+
+export type TeamRole = 'partner' | 'staff';
+
+export interface Team {
+  members: { id: number; email: string; role: TeamRole }[];
+  invites: { id: number; email: string; role: TeamRole; link: string }[];
+  limit: number;
+  /** False when the server has no mail set up, so the owner must send the link. */
+  sends_email: boolean;
+}
+
+export interface TeamInviteInfo {
+  firm: string;
+  email: string;
+  role: TeamRole;
+  has_account: boolean;
+}
+
+/** What staff get of a client job: the work, and no amounts. */
+export interface StaffJob {
+  id: number;
+  name: string;
+  client: string;
+  phone: string;
+  address: string;
+  rooms: {
+    name: string;
+    units: { project_id: number; quantity: number; label: string }[];
+    items: { description: string; unit: string; quantity: number }[];
+  }[];
+}
+
+export interface StaffOrder {
+  id: number;
+  name: string;
+  vendor: string;
+  phone: string;
+  note: string;
+  status: PurchaseOrder['status'];
+  state: PurchaseOrder['state'];
+  lines: { group: string; item: string; detail: string; unit: string; quantity: number; received: number }[];
+}
+
+export interface StaffPurchases {
+  need: { key: string; item: string; detail: string; unit: string; quantity: number; ordered: number; left: number }[];
+  orders: StaffOrder[];
+  vendors: { name: string; phone: string }[];
 }
 
 export interface SaaSJob {

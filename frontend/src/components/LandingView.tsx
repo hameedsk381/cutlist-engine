@@ -1,4 +1,4 @@
-import { Camera, CircleCheck, Hammer, IndianRupee, LayoutGrid, LogIn, Receipt, ShoppingCart } from 'lucide-react';
+import { Camera, CircleCheck, Hammer, IndianRupee, LogIn, Receipt, ShoppingCart } from 'lucide-react';
 import { t } from '../i18n';
 
 interface Props {
@@ -42,7 +42,6 @@ export default function LandingView({ onOpenApp }: Props) {
   return (
     <main className="landing">
       <section className="landing-hero">
-        <span className="brand-mark landing-mark" aria-hidden="true"><LayoutGrid size={34} /></span>
         <h1>{t('Quote, approve and run your interior jobs in one place')}</h1>
         <p className="lead">
           {t('For freelance interior designers and small firms. Turn your 3D design into a full quote, get it approved, and take it through to handover.')}
@@ -59,7 +58,7 @@ export default function LandingView({ onOpenApp }: Props) {
         <ol className="landing-steps">
           {STEPS.map(({ title, body }, i) => (
             <li key={title}>
-              <span className="landing-step-no num" aria-hidden="true">{i + 1}</span>
+              <span className="landing-step-no num" aria-hidden="true">{String(i + 1).padStart(2, '0')}</span>
               <div><strong>{t(title)}</strong><p className="muted">{t(body)}</p></div>
             </li>
           ))}

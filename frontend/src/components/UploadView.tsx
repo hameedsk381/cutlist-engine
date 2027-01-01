@@ -16,6 +16,8 @@ interface Props {
   onUseOffcutsChange?: (value: boolean) => void;
   /** Shows the voice and sketch-photo buttons. Only when the server has AI on. */
   aiEnabled?: boolean;
+  /** Staff never see or set prices; the server uses the firm's own. */
+  hidePrice?: boolean;
 }
 
 const SHEETS = [
@@ -33,8 +35,7 @@ const EXAMPLES = [
 
 export default function UploadView({
   onUploadFile, onDescribe, error, busy,
-  offcutShelf, useOffcuts = false, onUseOffcutsChange, aiEnabled = false,
-}: Props) {
+  offcutShelf, useOffcuts = false, onUseOffcutsChange, aiEnabled = false, hidePrice = false }: Props) {
   const fileRef = useRef<HTMLInputElement>(null);
   const [mode, setMode] = useState<'file' | 'describe'>('file');
   const [file, setFile] = useState<File | null>(null);
@@ -300,13 +301,13 @@ export default function UploadView({
             <span className="field-help">{t('Parts in another thickness, like a 6 mm back, are put on their own sheets automatically.')}</span>
           </div>
 
-          <div className="field">
+          {!hidePrice && <div className="field">
             <label htmlFor="cost">{t('Price of one sheet')}</label>
             <div className="input-row">
               <span className="input-affix">₹</span>
               <input id="cost" className="input num" type="number" inputMode="numeric" min={1} value={sheetCost || ''} onChange={e => setSheetCost(num(e.target.value))} />
             </div>
-          </div>
+          </div>}
 
           {offcutShelf && offcutShelf.count > 0 && onUseOffcutsChange && (
             <div className="field" style={{ flexDirection: 'row', alignItems: 'flex-start', gap: 12 }}>

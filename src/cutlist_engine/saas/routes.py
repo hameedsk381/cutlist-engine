@@ -16,7 +16,7 @@ from sqlalchemy.orm import Session
 from ..parsers import load_model
 from ..pipeline import ProcessConfig
 from . import emailer
-from .models import ApiKey, Job, OffcutStock, Project, User
+from .models import ApiKey, Job, OffcutStock, Project, TeamInvite, User
 from .home import change_units, home_status, load_units, new_home_config, normalise_units
 from .prices import board_prices, normalise_prices, reprice, reprice_report, update_config
 from .queue import enqueue
@@ -28,11 +28,15 @@ from .security import (
     create_reset_token,
     generate_api_key,
     get_current_user,
+    get_member_firm,
+    get_partner_firm,
+    is_staff,
     get_db,
     hash_password,
     user_for_reset_token,
     verify_password,
 )
+from . import team
 from .share_page import render_missing, render_share_page
 from .site import delete_job_files
 from .storage import ALLOWED_SUFFIXES, artifacts_dir, project_dir, safe_resolve, save_model
@@ -50,8 +54,11 @@ _EMAIL_RE = re.compile(r"^[^@\s]+@[^@\s]+\.[^@\s]+$")
 # Auth
 # ---------------------------------------------------------------------------
 
-def _user_payload(user: User) -> dict:
+def _user_payload(user: User, db: Session) -> dict:
+    firm = db.get(User, user.owner_id) if user.owner_id else None
     return {
+        "role": team.role_of(user),
+        "firm": team.firm_name(firm) if firm else None,
         "id": user.id,
         "email": user.email,
         "plan": user.plan,
@@ -87,7 +94,7 @@ def signup(
         _issue_verification(user, db)
     except Exception:  # never block signup on email problems
         pass
-    return {"token": create_access_token(user.id), "user": _user_payload(user)}
+    return {"token": create_access_token(user.id), "user": _user_payload(user, db)}
 
 
 @router.post("/auth/login")
@@ -98,7 +105,7 @@ def login(
     user = db.query(User).filter(User.email == email.strip().lower()).first()
     if user is None or not verify_password(password, user.password_hash):
         raise HTTPException(401, "Wrong email or password")
-    return {"token": create_access_token(user.id), "user": _user_payload(user)}
+    return {"token": create_access_token(user.id), "user": _user_payload(user, db)}
 
 
 @router.post("/auth/forgot")
@@ -128,7 +135,7 @@ def reset_password(
         raise HTTPException(400, "This reset link has expired or was already used. Ask for a new one.")
     user.password_hash = hash_password(password)
     db.commit()
-    return {"token": create_access_token(user.id), "user": _user_payload(user)}
+    return {"token": create_access_token(user.id), "user": _user_payload(user, db)}
 
 
 @router.delete("/auth/me")
@@ -143,6 +150,9 @@ def delete_account(
         _delete_project_files(project.id)
     for job in list(user.client_jobs):
         delete_job_files(job.id)
+    for member in team.members(user, db):  # they keep their sign-in, with an empty account
+        team.release(member, db)
+    db.query(TeamInvite).filter(TeamInvite.owner_id == user.id).delete(synchronize_session=False)
     db.query(OffcutStock).filter(OffcutStock.user_id == user.id).delete(synchronize_session=False)
     db.delete(user)
     db.commit()
@@ -153,8 +163,8 @@ def delete_account(
 
 
 @router.get("/auth/me")
-def me(user: User = Depends(get_current_user)):
-    return _user_payload(user)
+def me(user: User = Depends(get_current_user), db: Session = Depends(get_db)):
+    return _user_payload(user, db)
 
 
 @router.get("/auth/verify/{token}")
@@ -193,6 +203,8 @@ def resend_verification(user: User = Depends(get_current_user), db: Session = De
 
 @router.post("/auth/api-keys", status_code=201)
 def create_api_key(name: str = Form("API key"), user: User = Depends(get_current_user), db: Session = Depends(get_db)):
+    if is_staff(user):
+        raise HTTPException(403, "Only the owner or a partner can make API keys.")
     raw, key_hash, key_prefix = generate_api_key()
     key = ApiKey(user_id=user.id, name=name.strip() or "API key", key_hash=key_hash, key_prefix=key_prefix)
     db.add(key)
@@ -242,7 +254,7 @@ def revoke_api_key(key_id: int, user: User = Depends(get_current_user), db: Sess
 # ---------------------------------------------------------------------------
 
 @router.post("/api/projects/{project_id}/share")
-def share_project(project_id: int, user: User = Depends(get_current_user), db: Session = Depends(get_db)):
+def share_project(project_id: int, user: User = Depends(get_partner_firm), db: Session = Depends(get_db)):
     project = _owned_project(project_id, user, db)
     if not project.share_token:
         project.share_token = uuid.uuid4().hex
@@ -256,7 +268,7 @@ def share_project(project_id: int, user: User = Depends(get_current_user), db: S
 
 
 @router.delete("/api/projects/{project_id}/share")
-def unshare_project(project_id: int, user: User = Depends(get_current_user), db: Session = Depends(get_db)):
+def unshare_project(project_id: int, user: User = Depends(get_partner_firm), db: Session = Depends(get_db)):
     project = _owned_project(project_id, user, db)
     project.share_token = None
     db.commit()
@@ -297,7 +309,7 @@ def _latest_done_job(project: Project, db: Session) -> Job | None:
 @router.post("/api/projects/{project_id}/offcuts", status_code=201)
 def save_project_offcuts(
     project_id: int,
-    user: User = Depends(get_current_user),
+    user: User = Depends(get_member_firm),
     db: Session = Depends(get_db),
 ):
     """Save the reusable offcuts of a finished plan to the user's shelf."""
@@ -343,7 +355,7 @@ def _offcut_payload(piece: OffcutStock) -> dict:
 
 
 @router.get("/api/offcuts")
-def list_offcuts(user: User = Depends(get_current_user), db: Session = Depends(get_db)):
+def list_offcuts(user: User = Depends(get_member_firm), db: Session = Depends(get_db)):
     pieces = (
         db.query(OffcutStock)
         .filter(OffcutStock.user_id == user.id, OffcutStock.status == "available")
@@ -358,7 +370,7 @@ def list_offcuts(user: User = Depends(get_current_user), db: Session = Depends(g
 
 
 @router.delete("/api/offcuts/{offcut_id}")
-def delete_offcut(offcut_id: int, user: User = Depends(get_current_user), db: Session = Depends(get_db)):
+def delete_offcut(offcut_id: int, user: User = Depends(get_partner_firm), db: Session = Depends(get_db)):
     piece = db.get(OffcutStock, offcut_id)
     if piece is None or piece.user_id != user.id:
         raise HTTPException(404, "Offcut not found")
@@ -387,7 +399,7 @@ def _validate_config(
         raise HTTPException(422, f"These values must be positive: {', '.join(bad)}")
 
 
-def _project_payload(project: Project, db: Session, include_result: bool = False) -> dict:
+def _project_payload(project: Project, db: Session, include_result: bool = False, staff: bool = False) -> dict:
     job = (
         db.query(Job)
         .filter(Job.project_id == project.id)
@@ -412,7 +424,7 @@ def _project_payload(project: Project, db: Session, include_result: bool = False
             payload["board_prices"] = board_prices(payload["result"], config)
         if payload["is_home"]:
             payload["home"] = home_status(config, payload.get("result"), project.user_id, db)
-    return payload
+    return team.staff_project(payload) if staff else payload
 
 
 def _job_payload(job: Job) -> dict:
@@ -475,14 +487,29 @@ def _check_quota(user: User, db: Session) -> None:
         raise HTTPException(402, f"Monthly limit of {MONTHLY_JOB_LIMIT} jobs reached — upgrade to continue")
 
 
+def _firm_sheet_cost(user: User, sheet_width: float, sheet_height: float, currency: str, db: Session, default: float = 3500.0) -> float:
+    """The main board's price from the firm's latest project of this size.
+
+    Staff never see or set prices, so a plan they make takes the firm's own."""
+    for project in db.query(Project).filter(Project.user_id == user.id).order_by(Project.created_at.desc(), Project.id.desc()).limit(20):
+        config = json.loads(project.config_json or "{}")
+        if config.get("sheet_cost") and (config.get("sheet_width"), config.get("sheet_height"), config.get("currency")) == (
+            sheet_width, sheet_height, currency
+        ):
+            return float(config["sheet_cost"])
+    return default
+
+
 def _create_project_from_content(
     filename: str, content: bytes, name: str,
     sheet_width: float, sheet_height: float, thickness: float, kerf: float,
     min_part_length: float, min_part_width: float, min_confidence: float,
     sheet_cost: float, currency: str, use_offcuts: bool,
-    user: User, db: Session,
+    user: User, db: Session, staff: bool = False,
 ) -> dict:
     """Validate a model file, store it as a new project and queue its job."""
+    if staff:
+        sheet_cost = _firm_sheet_cost(user, sheet_width, sheet_height, currency, db)
     _validate_config(sheet_width, sheet_height, thickness, kerf,
                      min_part_length, min_part_width, min_confidence, sheet_cost)
 
@@ -565,7 +592,7 @@ def _create_project_from_content(
     db.refresh(project)
 
     job = enqueue(project.id)
-    return {"project": _project_payload(project, db), "job_id": job.id}
+    return {"project": _project_payload(project, db, staff=staff), "job_id": job.id}
 
 
 @router.post("/api/projects", status_code=201)
@@ -582,14 +609,14 @@ async def create_project(
     sheet_cost: float = Form(3500.0),
     currency: str = Form("INR"),
     use_offcuts: bool = Form(False),
-    user: User = Depends(get_current_user),
+    user: User = Depends(get_member_firm), staff: bool = Depends(is_staff),
     db: Session = Depends(get_db),
 ):
     return _create_project_from_content(
         file.filename or "model", await file.read(), name,
         sheet_width, sheet_height, thickness, kerf,
         min_part_length, min_part_width, min_confidence,
-        sheet_cost, currency, use_offcuts, user, db,
+        sheet_cost, currency, use_offcuts, user, db, staff,
     )
 
 
@@ -607,7 +634,7 @@ def create_project_from_description(
     sheet_cost: float = Form(3500.0),
     currency: str = Form("INR"),
     use_offcuts: bool = Form(False),
-    user: User = Depends(get_current_user),
+    user: User = Depends(get_member_firm), staff: bool = Depends(is_staff),
     db: Session = Depends(get_db),
 ):
     """Create a project from a sentence. Panel sizes are computed in code from
@@ -630,7 +657,7 @@ def create_project_from_description(
         model["filename"], model["obj"].encode("utf-8"), name.strip() or model["title"],
         sheet_width, sheet_height, thickness, kerf,
         min_part_length, min_part_width, min_confidence,
-        sheet_cost, currency, use_offcuts, user, db,
+        sheet_cost, currency, use_offcuts, user, db, staff,
     )
     created["notes"] = model["notes"]
     created["parts"] = model["parts"]
@@ -638,7 +665,7 @@ def create_project_from_description(
 
 
 @router.post("/api/projects/home", status_code=201)
-def create_home(payload: dict, user: User = Depends(get_current_user), db: Session = Depends(get_db)):
+def create_home(payload: dict, user: User = Depends(get_member_firm), staff: bool = Depends(is_staff), db: Session = Depends(get_db)):
     """Plan several finished projects together as one job."""
     _check_quota(user, db)
     try:
@@ -653,12 +680,12 @@ def create_home(payload: dict, user: User = Depends(get_current_user), db: Sessi
     db.commit()
     db.refresh(project)
     job = enqueue(project.id)
-    return {"project": _project_payload(project, db), "job_id": job.id}
+    return {"project": _project_payload(project, db, staff=staff), "job_id": job.id}
 
 
 @router.put("/api/projects/{project_id}/home")
 def update_home(
-    project_id: int, payload: dict, user: User = Depends(get_current_user), db: Session = Depends(get_db),
+    project_id: int, payload: dict, user: User = Depends(get_member_firm), db: Session = Depends(get_db),
 ):
     """Change which units a home has, and plan it again."""
     project = _owned_project(project_id, user, db)
@@ -688,20 +715,20 @@ def _home_label(units: list[dict]) -> str:
 
 
 @router.get("/api/projects")
-def list_projects(user: User = Depends(get_current_user), db: Session = Depends(get_db)):
+def list_projects(user: User = Depends(get_member_firm), staff: bool = Depends(is_staff), db: Session = Depends(get_db)):
     projects = (
         db.query(Project)
         .filter(Project.user_id == user.id)
         .order_by(Project.created_at.desc())
         .all()
     )
-    return [_project_payload(p, db) for p in projects]
+    return [_project_payload(p, db, staff=staff) for p in projects]
 
 
 @router.get("/api/projects/{project_id}")
-def get_project(project_id: int, user: User = Depends(get_current_user), db: Session = Depends(get_db)):
+def get_project(project_id: int, user: User = Depends(get_member_firm), staff: bool = Depends(is_staff), db: Session = Depends(get_db)):
     project = _owned_project(project_id, user, db)
-    return _project_payload(project, db, include_result=True)
+    return _project_payload(project, db, include_result=True, staff=staff)
 
 
 _OVERRIDE_PRIORITIES = {"visible", "normal", "hidden"}
@@ -742,13 +769,15 @@ def _clean_overrides(raw) -> dict:
 @router.put("/api/projects/{project_id}/settings")
 def update_project_settings(
     project_id: int, payload: dict,
-    user: User = Depends(get_current_user), db: Session = Depends(get_db),
+    user: User = Depends(get_member_firm), staff: bool = Depends(is_staff), db: Session = Depends(get_db),
 ):
     """Save per-part settings (edge banding, grain), board prices and the client quote.
 
     Changing part settings re-runs the plan, because banding changes cut
     sizes. Changing only the quote or a price does not.
     """
+    if staff and set(payload) - {"overrides"}:
+        raise HTTPException(403, "Only the owner or a partner can change prices and quotes.")
     project = _owned_project(project_id, user, db)
     config = json.loads(project.config_json or "{}")
     rerun = False
@@ -780,7 +809,7 @@ def update_project_settings(
     project.config_json = json.dumps(config)
     db.commit()
     job_id = enqueue(project.id).id if rerun else None
-    return {"project": _project_payload(project, db, include_result=True), "rerun": rerun, "job_id": job_id}
+    return {"project": _project_payload(project, db, include_result=True, staff=staff), "rerun": rerun, "job_id": job_id}
 
 
 def _delete_project_files(project_id: int) -> None:
@@ -790,7 +819,7 @@ def _delete_project_files(project_id: int) -> None:
 
 
 @router.delete("/api/projects/{project_id}")
-def delete_project(project_id: int, user: User = Depends(get_current_user), db: Session = Depends(get_db)):
+def delete_project(project_id: int, user: User = Depends(get_partner_firm), db: Session = Depends(get_db)):
     """Delete a project, its files and its share link. Offcuts it had reserved go back on the shelf."""
     project = _owned_project(project_id, user, db)
     if any(job.status in {"queued", "processing"} for job in project.jobs):
@@ -811,7 +840,7 @@ def delete_project(project_id: int, user: User = Depends(get_current_user), db: 
 
 
 @router.post("/api/projects/{project_id}/jobs", status_code=201)
-def rerun_project(project_id: int, user: User = Depends(get_current_user), db: Session = Depends(get_db)):
+def rerun_project(project_id: int, user: User = Depends(get_member_firm), db: Session = Depends(get_db)):
     project = _owned_project(project_id, user, db)
     try:
         _check_home_units(json.loads(project.config_json or "{}"), project, db)
@@ -824,9 +853,11 @@ def rerun_project(project_id: int, user: User = Depends(get_current_user), db: S
 @router.get("/api/projects/{project_id}/download/{filename:path}")
 def download_artifact(
     project_id: int, filename: str,
-    user: User = Depends(get_current_user), db: Session = Depends(get_db),
+    user: User = Depends(get_member_firm), staff: bool = Depends(is_staff), db: Session = Depends(get_db),
 ):
     _owned_project(project_id, user, db)
+    if staff and not team.staff_may_download(filename):
+        raise HTTPException(403, "Only the owner or a partner can open this file.")
     try:
         path = safe_resolve(project_id, filename)
     except ValueError:
@@ -841,7 +872,7 @@ def download_artifact(
 # ---------------------------------------------------------------------------
 
 @router.post("/api/tools/linear")
-def linear_nesting(payload: dict, user: User = Depends(get_current_user)):
+def linear_nesting(payload: dict, user: User = Depends(get_member_firm)):
     """1D nesting for timber, beading, pipe and profiles. See linear.py."""
     from ..linear import plan_from_payload
 

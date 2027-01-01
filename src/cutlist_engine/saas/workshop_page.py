@@ -49,26 +49,26 @@ _HINDI = {
 _STYLE = """
 :root { color-scheme: light; }
 * { box-sizing: border-box; }
-body { margin:0; font-family:'Segoe UI',system-ui,sans-serif; background:#f4f3ef; color:#1c2430; font-size:15px; line-height:1.45; }
+body { margin:0; font-family:'Segoe UI',system-ui,sans-serif; background:#fafafa; color:#171717; font-size:15px; line-height:1.45; }
 .page { max-width:900px; margin:0 auto; padding:20px 16px 56px; }
 h1 { font-size:26px; margin:4px 0; overflow-wrap:anywhere; } h2 { font-size:18px; margin:0 0 10px; } h3 { font-size:15px; margin:16px 0 6px; }
-.meta { color:#4d5868; margin:0; }
+.meta { color:#525252; margin:0; }
 .top { display:flex; justify-content:space-between; gap:12px; flex-wrap:wrap; align-items:flex-start; }
-.version { background:#0e5c4a; color:#fff; border-radius:12px; padding:8px 16px; font-weight:800; font-size:20px; text-align:center; }
+.version { background:#171717; color:#fff; border-radius:12px; padding:8px 16px; font-weight:600; font-size:20px; text-align:center; }
 .version small { display:block; font-weight:500; font-size:12px; }
-section, .box { background:#fff; border:1px solid #dcd9d0; border-radius:12px; padding:16px; margin-top:14px; }
-.box { font-weight:600; } .warn { background:#fff4e0; border-color:#b45309; } .stop { background:#fdeaea; border-color:#b91c1c; }
+section, .box { background:#fff; border:1px solid #e5e5e5; border-radius:12px; padding:16px; margin-top:14px; }
+.box { font-weight:600; } .warn { background:#fffbeb; border-color:#b45309; } .stop { background:#fef2f2; border-color:#b91c1c; }
 .stop h1 { color:#b91c1c; }
 .scroll { overflow-x:auto; }
 table { width:100%; border-collapse:collapse; font-size:14px; }
-th { text-align:left; color:#4d5868; border-bottom:1.5px solid #b9b5a8; padding:6px; } td { border-bottom:1px solid #e9e6de; padding:7px 6px; vertical-align:top; }
-.no { font-weight:800; } .do { font-size:13px; color:#1c2430; } .n { font-variant-numeric:tabular-nums; white-space:nowrap; }
+th { text-align:left; color:#525252; border-bottom:1px solid #d4d4d4; padding:6px; } td { border-bottom:1px solid #e5e5e5; padding:7px 6px; vertical-align:top; }
+.no { font-weight:600; } .do { font-size:13px; color:#171717; } .n { font-variant-numeric:tabular-nums; white-space:nowrap; }
 svg { width:100%; height:auto; display:block; margin:6px 0 12px; }
 ul.plain { list-style:none; padding:0; margin:0; } ul.plain li { padding:4px 0; }
-.files a { display:inline-block; border:1.5px solid #0e5c4a; border-radius:10px; padding:10px 14px; margin:0 8px 8px 0; font-weight:600; text-decoration:none; }
-a { color:#0e5c4a; }
+.files a { display:inline-block; border:1px solid #171717; border-radius:8px; padding:10px 14px; margin:0 8px 8px 0; font-weight:600; text-decoration:none; }
+a { color:#171717; }
 ol.cuts { padding-left:28px; margin:4px 0; } ol.cuts li { padding:4px 0; }
-.stage { color:#4d5868; font-weight:700; margin:10px 0 2px; } .muted { color:#4d5868; }
+.stage { color:#525252; font-weight:600; margin:10px 0 2px; } .muted { color:#525252; }
 @media print { body { background:#fff; font-size:12px; } .page { max-width:none; padding:0; } .noprint { display:none; }
   section { border:0; padding:0; } .sheet { break-before:page; } tr, svg { break-inside:avoid; } }
 """
@@ -157,10 +157,10 @@ def _is_shaped(board: dict[str, Any]) -> bool:
 def _drawing(sheet: dict[str, Any], boards: dict[str, Any], numbers: dict[str, int]) -> str:
     width, height = sheet["width"], sheet["height"]
     pad = max(width, height) * 0.03
-    shapes = [f'<rect x="0" y="0" width="{width:g}" height="{height:g}" fill="#efe6d2" stroke="#1c2430" stroke-width="5"/>']
+    shapes = [f'<rect x="0" y="0" width="{width:g}" height="{height:g}" fill="#efe6d2" stroke="#171717" stroke-width="5"/>']
     for part in sheet.get("parts") or []:
         x, y, w, h = part["x"], part["y"], part["length"], part["width"]
-        shapes.append(f'<rect x="{x:g}" y="{y:g}" width="{w:g}" height="{h:g}" fill="#fff" stroke="#1c2430" stroke-width="4"/>')
+        shapes.append(f'<rect x="{x:g}" y="{y:g}" width="{w:g}" height="{h:g}" fill="#fff" stroke="#171717" stroke-width="4"/>')
         upright = h > w * 1.2
         long_side, short_side = (h, w) if upright else (w, h)
         size = max(24.0, min(170.0, short_side * 0.5, long_side * 0.22))
@@ -172,7 +172,7 @@ def _drawing(sheet: dict[str, Any], boards: dict[str, Any], numbers: dict[str, i
         small = size * 0.5
         two_lines = short_side > size + small * 1.6 and long_side > len(detail) * small * 0.6
         shapes.append(
-            f'<g{turn} text-anchor="middle" font-family="Segoe UI, sans-serif" fill="#1c2430">'
+            f'<g{turn} text-anchor="middle" font-family="Segoe UI, sans-serif" fill="#171717">'
             f'<text x="{cx:g}" y="{cy + (0 if two_lines else size * 0.35):.0f}" font-size="{size:.0f}" font-weight="800">{text}</text>'
             + (f'<text x="{cx:g}" y="{cy + small * 1.3:.0f}" font-size="{small:.0f}">{detail}</text>' if two_lines else "")
             + "</g>"

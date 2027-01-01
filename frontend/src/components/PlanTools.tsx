@@ -226,7 +226,7 @@ export function QuoteCard({ result, saved, totals, boardPrices = [], onSave, bus
   const unpriced = boardPrices.filter(b => b.sheets > 0 && b.key !== 'default' && typed(b) === '');
   const material = pricesChanged
     ? boardPrices.reduce((sum, b) => sum + b.sheets * priceOf(b), 0)
-    : result.material_summary.total_material_cost;
+    : result.material_summary.total_material_cost ?? 0;
   const tapeM = result.edge_banding?.total_m || 0;
   const tape = tapeM * quote.edge_band_rate;
   const subtotal = material + tape + quote.labour + quote.hardware + quote.other;
@@ -351,7 +351,7 @@ export function QuoteCard({ result, saved, totals, boardPrices = [], onSave, bus
             {quote.other > 0 && <tr><td>{t('Other')}</td><td className="num">{money(quote.other)}</td></tr>}
             {byArea && <tr><td>{t('Your costs')}</td><td className="num">{money(subtotal)}</td></tr>}
             {byArea && total > 0 && (
-              <tr style={margin < 0 ? { color: 'var(--danger)' } : undefined}>
+              <tr style={margin < 0 ? { color: 'var(--destructive)' } : undefined}>
                 <td>{margin < 0 ? t('Loss at this rate') : t('Left for you')}{subtotal > 0 && ` (${Math.round(margin / subtotal * 100)}%)`}</td>
                 <td className="num">{money(margin)}</td>
               </tr>

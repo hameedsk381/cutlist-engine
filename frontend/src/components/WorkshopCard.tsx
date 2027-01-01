@@ -9,10 +9,12 @@ interface Props {
   /** A new plan or a changed order list can mean a new version. */
   result: ProcessResult;
   orderVersion: number;
+  /** Staff can make and send the link, but not turn it off. */
+  canTurnOff: boolean;
 }
 
 /** A link for the carpenter: the plan and its files, with no prices. Separate from the client's link. */
-export function WorkshopCard({ projectId, result, orderVersion }: Props) {
+export function WorkshopCard({ projectId, result, orderVersion, canTurnOff }: Props) {
   const [link, setLink] = useState<WorkshopLink | null>(null);
   /** Unsaved typing in the note. Null while it matches what is saved. */
   const [note, setNote] = useState<string | null>(null);
@@ -85,7 +87,7 @@ export function WorkshopCard({ projectId, result, orderVersion }: Props) {
               {note !== null && note !== link.note && (
                 <button type="button" className="btn btn-primary" disabled={busy} onClick={() => void run(() => saveWorkshopNote(projectId, note)).then(ok => { if (ok) setNote(null); })}>{t('Save the note')}</button>
               )}
-              <button type="button" className="btn btn-ghost" disabled={busy} onClick={turnOff}>{t('Turn the link off')}</button>
+              {canTurnOff && <button type="button" className="btn btn-ghost" disabled={busy} onClick={turnOff}>{t('Turn the link off')}</button>}
             </div>
             <p className="small muted">{t('Anyone with this link can open it. Do not put prices in the note or in the project name.')}</p>
           </>

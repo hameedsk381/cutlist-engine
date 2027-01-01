@@ -19,7 +19,7 @@ from ..furniture import clean_params, sentence_from_params
 from .models import Job, User
 from .quote import normalise_quote, quote_totals
 from .routes import _clean_overrides, _owned_project
-from .security import get_current_user, get_db
+from .security import get_db, get_member_firm, get_partner_firm
 
 router = APIRouter()
 
@@ -55,7 +55,7 @@ def _call(fn, *args, **kwargs):
 
 
 @router.get("/api/tools/ai")
-def ai_status(user: User = Depends(get_current_user)):
+def ai_status(user: User = Depends(get_member_firm)):
     """Tells the web app which AI controls to show."""
     return {"available": ai.llm_available()}
 
@@ -64,7 +64,7 @@ def ai_status(user: User = Depends(get_current_user)):
 async def ai_transcribe(
     file: UploadFile = File(...),
     language: str = Form(""),
-    user: User = Depends(get_current_user),
+    user: User = Depends(get_member_firm),
 ):
     """A short voice note -> text, for the describe box. The user edits it before use."""
     audio = await file.read(ai.MAX_AUDIO_BYTES + 1)
@@ -80,7 +80,7 @@ async def ai_transcribe(
 
 
 @router.post("/api/tools/ai/sketch")
-async def ai_sketch(file: UploadFile = File(...), user: User = Depends(get_current_user)):
+async def ai_sketch(file: UploadFile = File(...), user: User = Depends(get_member_firm)):
     """A photo of a sketch -> a description sentence the user checks and submits.
 
     The model only reads the overall size and counts. The sentence then goes
@@ -102,7 +102,7 @@ async def ai_sketch(file: UploadFile = File(...), user: User = Depends(get_curre
 @router.post("/api/projects/{project_id}/ai/chat")
 def project_assistant(
     project_id: int, payload: dict,
-    user: User = Depends(get_current_user), db: Session = Depends(get_db),
+    user: User = Depends(get_partner_firm), db: Session = Depends(get_db),
 ):
     """Ask about a finished plan. Returns an answer and proposed changes.
 

@@ -10,14 +10,14 @@ from fastapi import APIRouter, BackgroundTasks, Depends, Form, HTTPException
 from fastapi.responses import HTMLResponse, RedirectResponse, Response
 from sqlalchemy.orm import Session
 
-from . import approval, emailer, job_money, site
+from . import approval, emailer, job_money, site, team
 from .brand import load_brand, logo_path
 from .client_job import client_totals, load_projects, normalise_job, price_job
 from .models import ClientJob, JobPayment, Purchase, QuoteVersion, User
 from .purchases import owed_paise
 from .quote_pdf import build_quote_pdf
 from .ratelimit import limit
-from .security import get_current_user, get_db
+from .security import get_db, get_member_firm, get_partner_firm, is_staff
 from .share_page import render_missing, render_share_page
 
 router = APIRouter()
@@ -54,6 +54,13 @@ def _payload(job: ClientJob, db: Session) -> dict:
     }
 
 
+def _staff_payload(job: ClientJob, db: Session) -> dict:
+    data = json.loads(job.data_json)
+    shown = approval.shown_to_client(approval.versions(job, db))
+    names = {p: info["name"] for p, info in load_projects(data, job.user_id, db).items()}
+    return team.staff_job(job.id, job.name, data, names, shown.status if shown else None)
+
+
 def _entries(job: ClientJob, db: Session) -> list[JobPayment]:
     """Newest first."""
     return db.query(JobPayment).filter(JobPayment.job_id == job.id).order_by(JobPayment.day.desc(), JobPayment.id.desc()).all()
@@ -71,8 +78,10 @@ def _clean(payload: dict) -> dict:
 
 
 @router.get("/api/client-jobs")
-def list_jobs(user: User = Depends(get_current_user), db: Session = Depends(get_db)):
+def list_jobs(user: User = Depends(get_member_firm), staff: bool = Depends(is_staff), db: Session = Depends(get_db)):
     rows = db.query(ClientJob).filter(ClientJob.user_id == user.id).order_by(ClientJob.updated_at.desc(), ClientJob.id.desc())
+    if staff:
+        return [_staff_payload(job, db) for job in rows]
     out = []
     for job in rows:
         data, priced = _priced(job, db)
@@ -90,7 +99,7 @@ def list_jobs(user: User = Depends(get_current_user), db: Session = Depends(get_
 
 
 @router.post("/api/client-jobs", status_code=201)
-def create_job(payload: dict, user: User = Depends(get_current_user), db: Session = Depends(get_db)):
+def create_job(payload: dict, user: User = Depends(get_partner_firm), db: Session = Depends(get_db)):
     if db.query(ClientJob).filter(ClientJob.user_id == user.id).count() >= MAX_JOBS:
         raise HTTPException(422, f"You can have at most {MAX_JOBS} jobs. Delete an old one first.")
     data = _clean(payload)
@@ -102,12 +111,13 @@ def create_job(payload: dict, user: User = Depends(get_current_user), db: Sessio
 
 
 @router.get("/api/client-jobs/{job_id}")
-def get_job(job_id: int, user: User = Depends(get_current_user), db: Session = Depends(get_db)):
-    return _payload(_owned(job_id, user, db), db)
+def get_job(job_id: int, user: User = Depends(get_member_firm), staff: bool = Depends(is_staff), db: Session = Depends(get_db)):
+    job = _owned(job_id, user, db)
+    return _staff_payload(job, db) if staff else _payload(job, db)
 
 
 @router.put("/api/client-jobs/{job_id}")
-def save_job(job_id: int, payload: dict, user: User = Depends(get_current_user), db: Session = Depends(get_db)):
+def save_job(job_id: int, payload: dict, user: User = Depends(get_partner_firm), db: Session = Depends(get_db)):
     job = _owned(job_id, user, db)
     job.data_json = json.dumps(_clean(payload))
     job.name = _name(payload) or job.name
@@ -116,7 +126,7 @@ def save_job(job_id: int, payload: dict, user: User = Depends(get_current_user),
 
 
 @router.delete("/api/client-jobs/{job_id}")
-def delete_job(job_id: int, user: User = Depends(get_current_user), db: Session = Depends(get_db)):
+def delete_job(job_id: int, user: User = Depends(get_partner_firm), db: Session = Depends(get_db)):
     """Delete the job and its client link. The cutting projects in it are kept."""
     db.delete(_owned(job_id, user, db))
     db.commit()
@@ -125,7 +135,7 @@ def delete_job(job_id: int, user: User = Depends(get_current_user), db: Session 
 
 
 @router.post("/api/client-jobs/{job_id}/share")
-def share_job(job_id: int, user: User = Depends(get_current_user), db: Session = Depends(get_db)):
+def share_job(job_id: int, user: User = Depends(get_partner_firm), db: Session = Depends(get_db)):
     job = _owned(job_id, user, db)
     if not job.share_token:
         job.share_token = uuid.uuid4().hex
@@ -134,7 +144,7 @@ def share_job(job_id: int, user: User = Depends(get_current_user), db: Session =
 
 
 @router.delete("/api/client-jobs/{job_id}/share")
-def unshare_job(job_id: int, user: User = Depends(get_current_user), db: Session = Depends(get_db)):
+def unshare_job(job_id: int, user: User = Depends(get_partner_firm), db: Session = Depends(get_db)):
     _owned(job_id, user, db).share_token = None
     db.commit()
     return {"share_url": None}
@@ -157,7 +167,7 @@ def _version(job: ClientJob, number: int, db: Session) -> QuoteVersion:
 
 
 @router.post("/api/client-jobs/{job_id}/versions", status_code=201)
-def send_version(job_id: int, user: User = Depends(get_current_user), db: Session = Depends(get_db)):
+def send_version(job_id: int, user: User = Depends(get_partner_firm), db: Session = Depends(get_db)):
     """Fix today's quote as a new version for the client to approve, and make sure they have a link."""
     job = _owned(job_id, user, db)
     found = approval.versions(job, db)
@@ -172,7 +182,7 @@ def send_version(job_id: int, user: User = Depends(get_current_user), db: Sessio
 
 
 @router.post("/api/client-jobs/{job_id}/versions/{number}/withdraw")
-def withdraw_version(job_id: int, number: int, user: User = Depends(get_current_user), db: Session = Depends(get_db)):
+def withdraw_version(job_id: int, number: int, user: User = Depends(get_partner_firm), db: Session = Depends(get_db)):
     """Take back a version the client has not approved."""
     job = _owned(job_id, user, db)
     version = _version(job, number, db)
@@ -186,7 +196,7 @@ def withdraw_version(job_id: int, number: int, user: User = Depends(get_current_
 
 
 @router.post("/api/client-jobs/{job_id}/payments", status_code=201)
-def add_payment(job_id: int, payload: dict, user: User = Depends(get_current_user), db: Session = Depends(get_db)):
+def add_payment(job_id: int, payload: dict, user: User = Depends(get_partner_firm), db: Session = Depends(get_db)):
     """Record money received from the client or spent on the job. No money is moved."""
     job = _owned(job_id, user, db)
     try:
@@ -208,7 +218,7 @@ def add_payment(job_id: int, payload: dict, user: User = Depends(get_current_use
 
 
 @router.delete("/api/client-jobs/{job_id}/payments/{payment_id}")
-def delete_payment(job_id: int, payment_id: int, user: User = Depends(get_current_user), db: Session = Depends(get_db)):
+def delete_payment(job_id: int, payment_id: int, user: User = Depends(get_partner_firm), db: Session = Depends(get_db)):
     """Remove an entry that was typed by mistake."""
     job = _owned(job_id, user, db)
     if not db.query(JobPayment).filter(JobPayment.id == payment_id, JobPayment.job_id == job.id).delete(synchronize_session=False):
@@ -218,7 +228,7 @@ def delete_payment(job_id: int, payment_id: int, user: User = Depends(get_curren
 
 
 @router.put("/api/client-jobs/{job_id}/reached")
-def set_reached(job_id: int, payload: dict, user: User = Depends(get_current_user), db: Session = Depends(get_db)):
+def set_reached(job_id: int, payload: dict, user: User = Depends(get_partner_firm), db: Session = Depends(get_db)):
     """Mark which payment stages the work has reached, so their money is due."""
     job = _owned(job_id, user, db)
     approved = approval.last_approved(approval.versions(job, db))
@@ -235,7 +245,7 @@ def set_reached(job_id: int, payload: dict, user: User = Depends(get_current_use
 
 @router.get("/api/client-jobs/{job_id}/quote.pdf")
 def job_pdf(
-    job_id: int, version: int | None = None, user: User = Depends(get_current_user), db: Session = Depends(get_db),
+    job_id: int, version: int | None = None, user: User = Depends(get_partner_firm), db: Session = Depends(get_db),
 ):
     """The quote as it stands now, or a fixed version of it exactly as it was sent."""
     job = _owned(job_id, user, db)

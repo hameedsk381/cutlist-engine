@@ -2,11 +2,10 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 import { getLanguage, t, tf } from '../i18n';
 import {
   ChevronLeft, Check, Clock, Copy, FileText, House, FolderOpen, KeyRound,
-  LoaderCircle, LogOut, MailWarning, PackagePlus, Plus, RotateCcw, Share2, Sparkles, Trash2, TriangleAlert, Ruler,
+  LoaderCircle, MailWarning, PackagePlus, Plus, RotateCcw, Share2, Sparkles, Trash2, TriangleAlert, Ruler,
 } from 'lucide-react';
 import UploadView from './UploadView';
 import Dashboard from './Dashboard';
-import LanguageSwitch from './LanguageSwitch';
 import LinearView from './LinearView';
 import ChatDrawer from './ChatDrawer';
 import { EdgeBandingCard, QuoteCard } from './PlanTools';
@@ -15,9 +14,11 @@ import { VendorCheckCard } from './VendorCheckCard';
 import { HomeCard, HomeForm } from './HomeUnits';
 import { WorkshopCard } from './WorkshopCard';
 import JobsView from './JobsView';
+import StaffJobs from './StaffJobs';
+import { TeamCard } from './Team';
 import BrandCard from './BrandCard';
 import {
-  aiAvailable, artifactDownloadUrl, askAssistant, createApiKey, createHome, getClientJob, saveClientJob, updateHome, createProject, createProjectFromDescription, deleteAccount, deleteOffcut, deleteProject, updateProjectSettings, friendlyError, getProject,
+  aiAvailable, artifactDownloadUrl, askAssistant, createApiKey, createHome, leaveTeam, getClientJob, saveClientJob, updateHome, createProject, createProjectFromDescription, deleteAccount, deleteOffcut, deleteProject, updateProjectSettings, friendlyError, getProject,
   listApiKeys, listOffcuts, listProjects, rerunProject, resendVerification, revokeApiKey,
   saveProjectOffcuts, shareProject,
 } from '../api';
@@ -28,6 +29,7 @@ import type { BoardPrice, HomeInfo, HomeUnitInput,
 
 interface Props {
   user: SaaSUser;
+  onUser: (user: SaaSUser) => void;
   onSignOut: () => void;
 }
 
@@ -48,7 +50,8 @@ function statusTag(status: string) {
   return <span className="tag tag-muted">{t('Queued')}</span>;
 }
 
-export default function ProjectsView({ user, onSignOut }: Props) {
+export default function ProjectsView({ user, onSignOut, onUser }: Props) {
+  const staff = user.role === 'staff';
   const [stage, setStage] = useState<Stage>('list');
   const [projects, setProjects] = useState<SaaSProject[]>([]);
   const [active, setActive] = useState<{ id: number; name: string } | null>(null);
@@ -459,7 +462,7 @@ export default function ProjectsView({ user, onSignOut }: Props) {
   if (stage === 'new') {
     return (
       <main className="page">
-        <button type="button" className="btn btn-ghost" onClick={backToList}>
+        <button type="button" className="btn btn-ghost back" onClick={backToList}>
           <ChevronLeft size={20} /> {backLabel}
         </button>
         <UploadView
@@ -470,6 +473,7 @@ export default function ProjectsView({ user, onSignOut }: Props) {
           offcutShelf={shelf && shelf.count > 0 ? { count: shelf.count, totalAreaM2: shelf.total_area_m2 } : undefined}
           useOffcuts={useOffcuts}
           onUseOffcutsChange={setUseOffcuts}
+          hidePrice={staff}
           aiEnabled={aiOn}
         />
         {busy && (
@@ -487,7 +491,7 @@ export default function ProjectsView({ user, onSignOut }: Props) {
   if (stage === 'job') {
     return (
       <main className="page page-narrow">
-        <button type="button" className="btn btn-ghost" onClick={backToList}>
+        <button type="button" className="btn btn-ghost back" onClick={backToList}>
           <ChevronLeft size={20} /> {backLabel}
         </button>
         <section className="card" style={{ textAlign: 'center', padding: '48px 24px' }}>
@@ -506,29 +510,29 @@ export default function ProjectsView({ user, onSignOut }: Props) {
   if (stage === 'dashboard' && result && active) {
     return (
       <main className="page">
-        <button type="button" className="btn btn-ghost" onClick={backToList}>
+        <button type="button" className="btn btn-ghost back" onClick={backToList}>
           <ChevronLeft size={20} /> {backLabel}
         </button>
         <Dashboard
           result={result}
           finalized={finalized}
           designNotes={designNotes}
-          boardsPriced={boardPrices.length > 0 && boardPrices.every(b => b.priced)}
+          boardsPriced={staff || (boardPrices.length > 0 && boardPrices.every(b => b.priced))}
           tools={finalized?.gated ? undefined : (
             <>
               {home && <HomeCard home={home} projects={projects} busy={!!busy} onChange={units => handleHome(active.id, '', units)} />}
               <EdgeBandingCard key={`band-${active.id}`} result={result} saved={savedOverrides} onApply={handleApplyBanding} busy={!!busy} />
               <OrderCard key={`order-${active.id}`} projectId={active.id} projectName={active.name} result={result} onSaved={() => setOrderVersion(v => v + 1)} />
-              <VendorCheckCard key={`vendor-${active.id}`} projectId={active.id} result={result} orderVersion={orderVersion} />
-              <QuoteCard key={`quote-${active.id}-${JSON.stringify(quote)}`} result={result} saved={quote} totals={quoteTotals} boardPrices={boardPrices} onSave={handleSaveQuote} busy={!!busy} projectId={active.id} projectName={active.name} shareUrl={shareUrl} onShareUrl={setShareUrl} />
-              <WorkshopCard key={`workshop-${active.id}`} projectId={active.id} result={result} orderVersion={orderVersion} />
-              <BrandCard />
+              {!staff && <VendorCheckCard key={`vendor-${active.id}`} projectId={active.id} result={result} orderVersion={orderVersion} />}
+              {!staff && <QuoteCard key={`quote-${active.id}-${JSON.stringify(quote)}`} result={result} saved={quote} totals={quoteTotals} boardPrices={boardPrices} onSave={handleSaveQuote} busy={!!busy} projectId={active.id} projectName={active.name} shareUrl={shareUrl} onShareUrl={setShareUrl} />}
+              <WorkshopCard key={`workshop-${active.id}`} projectId={active.id} result={result} orderVersion={orderVersion} canTurnOff={!staff} />
+              {!staff && <BrandCard />}
             </>
           )}
           onForce={() => handleRerun(active.id)}
           error={error}
         />
-        {aiOn && !finalized?.gated && !assistantOpen && (
+        {aiOn && !staff && !finalized?.gated && !assistantOpen && (
           <button type="button" className="fab no-print" onClick={() => setAssistantOpen(true)}>
             <Sparkles size={20} /> {t('Ask AI')}
           </button>
@@ -552,7 +556,7 @@ export default function ProjectsView({ user, onSignOut }: Props) {
   if (stage === 'home') {
     return (
       <main className="page page-narrow">
-        <button type="button" className="btn btn-ghost" onClick={backToList}>
+        <button type="button" className="btn btn-ghost back" onClick={backToList}>
           <ChevronLeft size={20} /> {backLabel}
         </button>
         <section className="card">
@@ -572,13 +576,8 @@ export default function ProjectsView({ user, onSignOut }: Props) {
       <div className="page-head row">
         <div>
           <h1>{t(tab === 'jobs' ? 'Your clients' : 'Your cutting plans')}</h1>
-          <p className="muted">Signed in as {user.email} · {user.plan} plan</p>
         </div>
         <div className="spacer" />
-        <LanguageSwitch />
-        <button type="button" className="btn btn-ghost" onClick={onSignOut}>
-          <LogOut size={18} /> {t('Sign out')}
-        </button>
         {tab === 'plans' && <button type="button" className="btn" onClick={() => setStage('linear')}>
           <Ruler size={18} /> {t('Cut lengths')}
         </button>}
@@ -615,19 +614,22 @@ export default function ProjectsView({ user, onSignOut }: Props) {
         </div>
       )}
 
-      <div className="chips" role="group" aria-label={t('What to show')} style={{ margin: '16px 0' }}>
-        <button type="button" className="chip" aria-pressed={tab === 'jobs'} onClick={() => setTab('jobs')}>{t('Client jobs')}</button>
-        <button type="button" className="chip" aria-pressed={tab === 'plans'} onClick={() => { setTab('plans'); void refreshList(); }}>{t('Cutting plans')}{projects.length > 0 && ` (${projects.length})`}</button>
+      <div className="tabs" role="group" aria-label={t('What to show')}>
+        <button type="button" className="tab" aria-pressed={tab === 'jobs'} onClick={() => setTab('jobs')}>{t('Client jobs')}</button>
+        <button type="button" className="tab" aria-pressed={tab === 'plans'} onClick={() => { setTab('plans'); void refreshList(); }}>{t('Cutting plans')}{projects.length > 0 && <span className="tab-count">{projects.length}</span>}</button>
       </div>
 
       {tab === 'jobs' ? (
         <>
-          <JobsView projects={projects} openId={openJob} onOpenIdChange={setOpenJob} onOpenProject={p => openDashboard(p.id, p.job)} onNewPlan={startNewProject} />
-          <BrandCard />
+          {staff
+            ? <StaffJobs projects={projects} openId={openJob} onOpenIdChange={setOpenJob} onOpenProject={p => openDashboard(p.id, p.job)} />
+            : <JobsView projects={projects} openId={openJob} onOpenIdChange={setOpenJob} onOpenProject={p => openDashboard(p.id, p.job)} onNewPlan={startNewProject} />}
+          {!staff && openJob === null && <BrandCard />}
+          {user.role === 'owner' && openJob === null && <TeamCard />}
         </>
       ) : projects.length === 0 && loaded ? (
         <section className="card" style={{ textAlign: 'center', padding: '48px 24px' }}>
-          <FolderOpen size={40} style={{ color: 'var(--text-2)' }} />
+          <FolderOpen size={40} style={{ color: 'var(--muted-foreground)' }} />
           <h2 style={{ marginTop: 12 }}>{t('No cutting plans yet')}</h2>
           <p className="muted">{t('Upload a 3D model to get your first cutting plan.')}</p>
           <button type="button" className="btn btn-primary btn-lg" style={{ marginTop: 16 }}
@@ -640,7 +642,7 @@ export default function ProjectsView({ user, onSignOut }: Props) {
           <LoaderCircle size={28} className="spinner" style={{ color: 'var(--primary)' }} />
         </div>
       ) : (
-        <div className="stack">
+        <div className="row-list">
           {projects.map((p) => (
             <section key={p.id} className="card card-flat project-row">
               <div className="row">
@@ -657,9 +659,9 @@ export default function ProjectsView({ user, onSignOut }: Props) {
                 {statusTag(p.job?.status ?? 'queued')}
                 {p.job?.status === 'done' && (
                   <>
-                    <button type="button" className="btn" onClick={() => handleShare(p.id)} aria-label={t('Copy share link')}>
+                    {!staff && <button type="button" className="btn" onClick={() => handleShare(p.id)} aria-label={t('Copy share link')}>
                       <Share2 size={16} /> {t('Share')}
-                    </button>
+                    </button>}
                     <button type="button" className="btn" onClick={() => handleSaveOffcuts(p.id)} aria-label={t('Save reusable offcuts')}>
                       <PackagePlus size={16} /> {t('Save offcuts')}
                     </button>
@@ -669,12 +671,12 @@ export default function ProjectsView({ user, onSignOut }: Props) {
                   </>
                 )}
                 {(p.job?.status === 'done' || p.job?.status === 'failed') && (
-                  <button type="button" className="btn" onClick={() => handleRerun(p.id)} aria-label={t('Run again')}>
+                  <button type="button" className="btn btn-ghost btn-icon" onClick={() => handleRerun(p.id)} aria-label={t('Run again')}>
                     <RotateCcw size={16} />
                   </button>
                 )}
-                {(p.job?.status === 'done' || p.job?.status === 'failed') && (
-                  <button type="button" className="btn" onClick={() => handleDelete(p)} aria-label={t('Delete project')} title={t('Delete project')}>
+                {!staff && (p.job?.status === 'done' || p.job?.status === 'failed') && (
+                  <button type="button" className="btn btn-ghost btn-icon" onClick={() => handleDelete(p)} aria-label={t('Delete project')} title={t('Delete project')}>
                     <Trash2 size={16} />
                   </button>
                 )}
@@ -691,7 +693,7 @@ export default function ProjectsView({ user, onSignOut }: Props) {
       {tab === 'plans' && shelf && shelf.count > 0 && (
         <section className="card keys-panel">
           <div className="row">
-            <PackagePlus size={20} style={{ color: 'var(--text-2)' }} />
+            <PackagePlus size={20} style={{ color: 'var(--muted-foreground)' }} />
             <h2 style={{ margin: 0 }}>{t('Offcut shelf')}</h2>
             <span className="muted small">
               {shelf.count} {shelf.count === 1 ? 'piece' : 'pieces'} · {shelf.total_area_m2.toFixed(2)} m² — reused free when you tick “Use my offcut shelf”
@@ -709,9 +711,9 @@ export default function ProjectsView({ user, onSignOut }: Props) {
                   <td>{o.thickness} mm</td>
                   <td>{o.area_m2.toFixed(2)} m²</td>
                   <td>
-                    <button type="button" className="btn" onClick={() => handleDeleteOffcut(o.id)} aria-label={t('Discard offcut')}>
+                    {!staff && <button type="button" className="btn" onClick={() => handleDeleteOffcut(o.id)} aria-label={t('Discard offcut')}>
                       <Trash2 size={16} /> {t('Discard')}
-                    </button>
+                    </button>}
                   </td>
                 </tr>
               ))}
@@ -721,9 +723,9 @@ export default function ProjectsView({ user, onSignOut }: Props) {
       )}
 
       {/* ---- API keys (programmatic access for CNC shops) ---- */}
-      {tab === 'plans' && <section className="card keys-panel">
+      {tab === 'plans' && !staff && <section className="card keys-panel">
         <div className="row">
-          <KeyRound size={20} style={{ color: 'var(--text-2)' }} />
+          <KeyRound size={20} style={{ color: 'var(--muted-foreground)' }} />
           <h2 style={{ margin: 0 }}>{t('API keys')}</h2>
           <span className="muted small">{t('Let your CNC software pull plans on its own')}</span>
           <div className="spacer" />
@@ -786,8 +788,15 @@ export default function ProjectsView({ user, onSignOut }: Props) {
         <details className="more">
           <summary>{t('Account')}</summary>
           <div className="stack" style={{ marginTop: 8 }}>
+            <p className="small">{user.firm ? tf('{firm} · signed in as {email}', { firm: user.firm, email: user.email }) : tf('Signed in as {email}', { email: user.email })}</p>
+            {user.firm && (
+              <button
+                type="button" className="btn" style={{ alignSelf: 'flex-start' }}
+                onClick={() => { if (window.confirm(tf('Leave {firm}? You lose access to its work at once.', { firm: user.firm ?? '' }))) void leaveTeam().then(onUser).catch(err => setError(friendlyError(err, 'Could not leave the team. Try again.'))); }}
+              >{tf('Leave {firm}', { firm: user.firm })}</button>
+            )}
             <p className="small muted">
-              {t('Deleting your account removes every project, file, share link, API key and saved offcut. It cannot be undone.')}
+              {user.firm ? t('Deleting your account ends your access. The work you did stays with the firm.') : t('Deleting your account removes every project, file, share link, API key and saved offcut. It cannot be undone.')}
             </p>
             <form
               className="row"

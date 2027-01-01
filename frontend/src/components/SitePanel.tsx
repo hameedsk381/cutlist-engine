@@ -4,13 +4,13 @@ import { t, tf } from '../i18n';
 import {
   addSiteItem, deleteSiteItem, deleteSitePhoto, friendlyError, getSite, saveSiteItem, saveSitePhoto, sitePhotoUrl, uploadSitePhoto,
 } from '../api';
-import type { ClientJob, SiteItem, SitePhoto, SiteView } from '../types';
+import type { SiteItem, SitePhoto, SiteView } from '../types';
 
 const niceDate = (iso: string) => new Date(`${iso}T00:00:00`).toLocaleDateString('en-IN', { day: 'numeric', month: 'short', year: 'numeric' });
 const EMPTY: Omit<SiteItem, 'id' | 'done_on' | 'late'> = { kind: 'task', title: '', room: '', who: '', due: '', done: false, shared: false };
 
-/** Tasks, snags and photos from the site. All private until marked to show the client. */
-export function SitePanel({ job }: { job: ClientJob }) {
+/** Tasks, snags and photos from the site. All private until marked to show the client, which staff cannot do. */
+export function SitePanel({ job, staff = false }: { job: { id: number; name: string; address: string; rooms: string[] }; staff?: boolean }) {
   const [site, setSite] = useState<SiteView | null>(null);
   const [busy, setBusy] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
@@ -20,7 +20,7 @@ export function SitePanel({ job }: { job: ClientJob }) {
   const [room, setRoom] = useState('');
   const [share, setShare] = useState(false);
   const [showDone, setShowDone] = useState(false);
-  const rooms = [...new Set(job.data.rooms.map(r => r.name).filter(Boolean))];
+  const rooms = [...new Set(job.rooms.filter(Boolean))];
 
   const run = async (work: () => Promise<SiteView>, label = t('Working…')) => {
     setBusy(label); setError(null); setNotice(null);
@@ -42,7 +42,7 @@ export function SitePanel({ job }: { job: ClientJob }) {
   const copyList = async () => {
     const people = [...new Set(openItems.map(i => i.who))].sort((a, b) => Number(!a) - Number(!b) || a.localeCompare(b));
     const text = [
-      tf('To do at {job}', { job: job.data.address || job.name }),
+      tf('To do at {job}', { job: job.address || job.name }),
       ...people.flatMap(who => ['', who || t('Anyone'), ...openItems.filter(i => i.who === who).map(i =>
         `- ${i.room ? `${i.room}: ` : ''}${i.title}${i.due ? ` (${tf('by {date}', { date: niceDate(i.due) })})` : ''}`)]),
     ].join('\n');
@@ -59,10 +59,10 @@ export function SitePanel({ job }: { job: ClientJob }) {
         {item.done && item.done_on && <span className="small tone-ok"> · {tf('done {date}', { date: niceDate(item.done_on) })}</span>}
         {!item.done && item.due && <span className={`small ${item.late ? 'tone-danger' : 'muted'}`}> · {tf(item.late ? 'late, was due {date}' : 'by {date}', { date: niceDate(item.due) })}</span>}
       </span>
-      <button type="button" className="btn btn-ghost" disabled={!!busy} aria-pressed={item.shared} title={t(item.shared ? 'Your client sees this' : 'Only you see this')} aria-label={`${t('Show to client')}: ${item.title}`} onClick={() => change(item, { shared: !item.shared })}>
+      {!staff && <button type="button" className="btn btn-ghost" disabled={!!busy} aria-pressed={item.shared} title={t(item.shared ? 'Your client sees this' : 'Only you see this')} aria-label={`${t('Show to client')}: ${item.title}`} onClick={() => change(item, { shared: !item.shared })}>
         {item.shared ? <Eye size={18} className="tone-ok" /> : <EyeOff size={18} />}
-      </button>
-      <button type="button" className="btn btn-ghost" disabled={!!busy} aria-label={`${t('Remove')} ${item.title}`} onClick={() => { if (window.confirm(tf('Remove "{title}"?', { title: item.title }))) void run(() => deleteSiteItem(job.id, item.id)); }}><X size={18} /></button>
+      </button>}
+      {!staff && <button type="button" className="btn btn-ghost" disabled={!!busy} aria-label={`${t('Remove')} ${item.title}`} onClick={() => { if (window.confirm(tf('Remove "{title}"?', { title: item.title }))) void run(() => deleteSiteItem(job.id, item.id)); }}><X size={18} /></button>}
     </div>
   );
 
@@ -70,7 +70,7 @@ export function SitePanel({ job }: { job: ClientJob }) {
     <details className="more card" onToggle={e => { if (e.target === e.currentTarget && e.currentTarget.open) void run(() => getSite(job.id)); }}>
       <summary><HardHat size={18} /> {t('On site')}{site && openItems.length > 0 ? ` · ${tf('{count} to do', { count: openItems.length })}` : ''}</summary>
       <div className="stack" style={{ marginTop: 8 }}>
-        <p className="small muted">{t('Tasks, snags and photos. Only you see them until you press the eye to show one to your client.')}</p>
+        <p className="small muted">{staff ? t('Tasks, snags and photos for this job.') : t('Tasks, snags and photos. Only you see them until you press the eye to show one to your client.')}</p>
         {error && <div className="notice notice-danger" role="alert">{error}</div>}
         {notice && <div className="notice notice-info" role="status" style={{ whiteSpace: 'pre-line' }}>{notice}</div>}
         {busy && <p className="small muted" role="status"><LoaderCircle size={14} className="spinner" /> {busy}</p>}
@@ -98,7 +98,7 @@ export function SitePanel({ job }: { job: ClientJob }) {
                   <div className="field"><label htmlFor="site-who">{t('Who does it')}</label><input id="site-who" className="input" maxLength={80} value={adding.who} placeholder={t('Example: Ravi')} onChange={e => setAdding({ ...adding, who: e.target.value })} /></div>
                   <div className="field"><label htmlFor="site-due">{t('By when')}</label><input id="site-due" className="input" type="date" value={adding.due} onChange={e => setAdding({ ...adding, due: e.target.value })} /></div>
                 </div>
-                <label className="grain-toggle"><input type="checkbox" checked={adding.shared} onChange={e => setAdding({ ...adding, shared: e.target.checked })} /> {t('Show to client')}</label>
+                {!staff && <label className="grain-toggle"><input type="checkbox" checked={adding.shared} onChange={e => setAdding({ ...adding, shared: e.target.checked })} /> {t('Show to client')}</label>}
                 <div className="row">
                   <button type="submit" className="btn btn-primary" disabled={!!busy}>{t('Add')}</button>
                   <button type="button" className="btn btn-ghost" onClick={() => setAdding(null)}>{t('Finish')}</button>
@@ -114,7 +114,7 @@ export function SitePanel({ job }: { job: ClientJob }) {
             <strong>{t('Photos')}</strong>
             <div className="quote-grid">
               <div className="field"><label htmlFor="photo-room">{t('Room for the next photos')}</label><input id="photo-room" className="input" list="site-rooms" maxLength={80} value={room} onChange={e => setRoom(e.target.value)} /></div>
-              <label className="grain-toggle" style={{ alignSelf: 'end' }}><input type="checkbox" checked={share} onChange={e => setShare(e.target.checked)} /> {t('Show them to the client')}</label>
+              {!staff && <label className="grain-toggle" style={{ alignSelf: 'end' }}><input type="checkbox" checked={share} onChange={e => setShare(e.target.checked)} /> {t('Show them to the client')}</label>}
             </div>
             <label className={`btn btn-primary photo-pick ${busy ? 'is-busy' : ''}`}>
               <Camera size={18} /> {t('Add photos')}
@@ -131,9 +131,9 @@ export function SitePanel({ job }: { job: ClientJob }) {
                   <button type="button" className="photo-open" aria-label={`${t('Open photo')}: ${p.caption || p.room || niceDate(p.day)}`} onClick={() => setOpen(p)}><Photo job={job.id} id={p.id} size="small" /></button>
                   <figcaption className="small">
                     <span>{p.room || p.caption || niceDate(p.day)}</span>
-                    <button type="button" className="btn btn-ghost" disabled={!!busy} aria-pressed={p.shared} title={t(p.shared ? 'Your client sees this' : 'Only you see this')} aria-label={`${t('Show to client')}: ${p.room || niceDate(p.day)}`} onClick={() => void run(() => saveSitePhoto(job.id, p.id, { shared: !p.shared }))}>
+                    {!staff && <button type="button" className="btn btn-ghost" disabled={!!busy} aria-pressed={p.shared} title={t(p.shared ? 'Your client sees this' : 'Only you see this')} aria-label={`${t('Show to client')}: ${p.room || niceDate(p.day)}`} onClick={() => void run(() => saveSitePhoto(job.id, p.id, { shared: !p.shared }))}>
                       {p.shared ? <Eye size={18} className="tone-ok" /> : <EyeOff size={18} />}
-                    </button>
+                    </button>}
                   </figcaption>
                 </figure>
               ))}
@@ -143,7 +143,7 @@ export function SitePanel({ job }: { job: ClientJob }) {
       </div>
       {open && (
         <PhotoView
-          key={open.id} job={job.id} photo={open} busy={!!busy} onClose={() => setOpen(null)}
+          key={open.id} job={job.id} photo={open} busy={!!busy} canDelete={!staff} onClose={() => setOpen(null)}
           onSave={async patch => { if (await run(() => saveSitePhoto(job.id, open.id, patch))) setOpen(null); }}
           onDelete={async () => { if (window.confirm(t('Delete this photo for good?')) && await run(() => deleteSitePhoto(job.id, open.id))) setOpen(null); }}
         />
@@ -168,8 +168,8 @@ function Photo({ job, id, size }: { job: number; id: number; size: 'small' | 'fu
   return url ? <img src={url} alt="" /> : <span className="photo-blank"><LoaderCircle size={20} className="spinner" /></span>;
 }
 
-function PhotoView({ job, photo, busy, onClose, onSave, onDelete }: {
-  job: number; photo: SitePhoto; busy: boolean; onClose: () => void; onSave: (patch: Partial<SitePhoto>) => Promise<void>; onDelete: () => Promise<void>;
+function PhotoView({ job, photo, busy, canDelete, onClose, onSave, onDelete }: {
+  job: number; photo: SitePhoto; busy: boolean; canDelete: boolean; onClose: () => void; onSave: (patch: Partial<SitePhoto>) => Promise<void>; onDelete: () => Promise<void>;
 }) {
   const [caption, setCaption] = useState(photo.caption);
   const [room, setRoom] = useState(photo.room);
@@ -192,7 +192,7 @@ function PhotoView({ job, photo, busy, onClose, onSave, onDelete }: {
         </div>
         <div className="row">
           <button type="button" className="btn btn-primary" disabled={busy || (caption === photo.caption && room === photo.room)} onClick={() => void onSave({ caption, room })}>{t('Save the changes')}</button>
-          <button type="button" className="btn btn-ghost" disabled={busy} onClick={() => void onDelete()}><Trash2 size={18} /> {t('Delete photo')}</button>
+          {canDelete && <button type="button" className="btn btn-ghost" disabled={busy} onClick={() => void onDelete()}><Trash2 size={18} /> {t('Delete photo')}</button>}
         </div>
       </div>
     </div>

@@ -150,7 +150,7 @@ export default function ReviewView({ data, config, decisions, onChange, onContin
 
         {data.boards.length > 12 && (
           <div className="input-row" style={{ maxWidth: 420 }}>
-            <Search size={20} color="var(--text-2)" />
+            <Search size={20} color="var(--muted-foreground)" />
             <input className="input" style={{ maxWidth: 'none' }} type="search" placeholder={t('Find a part by name or size')} aria-label={t('Find a part')} value={query} onChange={e => setQuery(e.target.value)} />
           </div>
         )}
@@ -174,7 +174,7 @@ export default function ReviewView({ data, config, decisions, onChange, onContin
                 </div>
 
                 {notes.length > 0 && (
-                  <ul className="part-notes" style={needsLook ? undefined : { color: 'var(--text-2)' }}>
+                  <ul className="part-notes" style={needsLook ? undefined : { color: 'var(--muted-foreground)' }}>
                     {notes.map((n, i) => <li key={i}>{n.text}</li>)}
                   </ul>
                 )}

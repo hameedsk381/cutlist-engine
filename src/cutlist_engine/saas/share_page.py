@@ -15,30 +15,30 @@ from .quote_pdf import money, price_lines
 _STYLE = """
 :root { color-scheme: light; }
 * { box-sizing: border-box; }
-body { margin:0; font-family:'Segoe UI',system-ui,sans-serif; background:#f4f3ef; color:#1c2430; line-height:1.5; }
+body { margin:0; font-family:'Segoe UI',system-ui,sans-serif; background:#fafafa; color:#171717; line-height:1.5; }
 .page { max-width:680px; margin:0 auto; padding:24px 16px 56px; }
-.paper { background:#fff; border:1px solid #e0ddd4; border-top:5px solid var(--accent); border-radius:14px; padding:28px 24px; }
+.paper { background:#fff; border:1px solid #e5e5e5; border-top:5px solid var(--accent); border-radius:12px; padding:28px 24px; }
 .logo { max-height:72px; max-width:220px; display:block; margin-bottom:10px; }
-.studio { font-size:19px; font-weight:800; margin:0; } .small { font-size:14px; color:#4d5868; margin:2px 0; }
+.studio { font-size:19px; font-weight:600; margin:0; } .small { font-size:14px; color:#525252; margin:2px 0; }
 h1 { font-size:26px; letter-spacing:-.01em; margin:4px 0 0; overflow-wrap:anywhere; }
 h2 { font-size:15px; margin:26px 0 8px; }
 .for { margin-top:26px; }
-table { width:100%; border-collapse:collapse; } td { padding:10px 0; border-bottom:1px solid #eae7df; vertical-align:top; overflow-wrap:anywhere; }
+table { width:100%; border-collapse:collapse; } td { padding:10px 0; border-bottom:1px solid #e5e5e5; vertical-align:top; overflow-wrap:anywhere; }
 td.amount { text-align:right; white-space:nowrap; padding-left:16px; font-variant-numeric:tabular-nums; }
-tr.room td { font-weight:800; padding-top:20px; }
-tr.total td { font-weight:800; font-size:20px; border-bottom:0; border-top:2px solid var(--accent); }
+tr.room td { font-weight:600; padding-top:20px; }
+tr.total td { font-weight:600; font-size:20px; border-bottom:0; border-top:2px solid var(--accent); }
 .text { white-space:pre-line; margin:0; overflow-wrap:anywhere; } ul { margin:0; padding-left:20px; }
-.foot { text-align:center; color:#4d5868; font-size:12px; margin-top:18px; }
-.box { border:1.5px solid #cfcabd; border-radius:10px; padding:12px 14px; margin-top:14px; }
-.box.ok { border-color:#15803d; background:#eefaf1; } .box.warn { border-color:#b45309; background:#fff6e6; }
+.foot { text-align:center; color:#525252; font-size:12px; margin-top:18px; }
+.box { border:1px solid #e5e5e5; border-radius:8px; padding:12px 14px; margin-top:14px; }
+.box.ok { border-color:#15803d; background:#f0fdf4; } .box.warn { border-color:#b45309; background:#fffbeb; }
 form label { display:block; font-weight:600; font-size:14px; margin:12px 0 4px; }
-form input, form textarea { width:100%; font:inherit; padding:12px; border:1.5px solid #b9b5a8; border-radius:10px; }
-button { font:inherit; font-weight:700; padding:13px 18px; border-radius:10px; border:1.5px solid #1c2430; background:#fff; color:#1c2430; margin-top:12px; cursor:pointer; }
-button.go { width:100%; background:#14532d; border-color:#14532d; color:#fff; font-size:17px; }
+form input, form textarea { width:100%; font:inherit; padding:12px; border:1px solid #d4d4d4; border-radius:8px; }
+button { font:inherit; font-weight:600; padding:13px 18px; border-radius:8px; border:1px solid #171717; background:#fff; color:#171717; margin-top:12px; cursor:pointer; }
+button.go { width:100%; background:#171717; border-color:#171717; color:#fff; font-size:17px; }
 summary { cursor:pointer; font-weight:600; margin-top:18px; padding:6px 0; }
-a { color:#14532d; } a.button { display:inline-block; border:1.5px solid #14532d; border-radius:10px; padding:11px 16px; font-weight:700; text-decoration:none; margin-top:10px; }
+a { color:#171717; } a.button { display:inline-block; border:1px solid #171717; border-radius:8px; padding:11px 16px; font-weight:600; text-decoration:none; margin-top:10px; }
 .photos { display:grid; grid-template-columns:repeat(auto-fill,minmax(140px,1fr)); gap:10px; }
-.photos a { text-decoration:none; } .photos img { width:100%; aspect-ratio:4/3; object-fit:cover; border-radius:10px; display:block; background:#eae7df; }
+.photos a { text-decoration:none; } .photos img { width:100%; aspect-ratio:4/3; object-fit:cover; border-radius:8px; display:block; background:#e5e5e5; }
 @media print { .noprint { display:none; } body { background:#fff; } .page { padding:0; max-width:none; } .paper { border:0; } }
 """
 

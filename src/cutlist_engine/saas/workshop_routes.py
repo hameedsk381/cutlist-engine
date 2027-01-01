@@ -28,7 +28,7 @@ from .home import home_status
 from .models import Job, Project, User
 from .order import build_order
 from .routes import _latest_done_job, _owned_project
-from .security import get_current_user, get_db
+from .security import get_db, get_member_firm, get_partner_firm
 from .storage import artifacts_dir
 from .workshop_page import fingerprint, render_missing, render_stop, render_workshop_page
 
@@ -102,12 +102,12 @@ def _payload(project: Project, user: User, db: Session) -> dict:
 
 
 @router.get("/api/projects/{project_id}/workshop")
-def get_link(project_id: int, user: User = Depends(get_current_user), db: Session = Depends(get_db)):
+def get_link(project_id: int, user: User = Depends(get_member_firm), db: Session = Depends(get_db)):
     return _payload(_owned_project(project_id, user, db), user, db)
 
 
 @router.post("/api/projects/{project_id}/workshop")
-def create_link(project_id: int, user: User = Depends(get_current_user), db: Session = Depends(get_db)):
+def create_link(project_id: int, user: User = Depends(get_member_firm), db: Session = Depends(get_db)):
     project = _owned_project(project_id, user, db)
     if _ready_job(project, db)[0] is None:
         raise HTTPException(409, "The cutting plan is not ready yet.")
@@ -118,7 +118,7 @@ def create_link(project_id: int, user: User = Depends(get_current_user), db: Ses
 
 
 @router.put("/api/projects/{project_id}/workshop")
-def save_note(project_id: int, payload: dict, user: User = Depends(get_current_user), db: Session = Depends(get_db)):
+def save_note(project_id: int, payload: dict, user: User = Depends(get_member_firm), db: Session = Depends(get_db)):
     project = _owned_project(project_id, user, db)
     note = str(payload.get("note") or "").strip()
     if len(note) > NOTE_LIMIT:
@@ -129,7 +129,7 @@ def save_note(project_id: int, payload: dict, user: User = Depends(get_current_u
 
 
 @router.delete("/api/projects/{project_id}/workshop")
-def delete_link(project_id: int, user: User = Depends(get_current_user), db: Session = Depends(get_db)):
+def delete_link(project_id: int, user: User = Depends(get_partner_firm), db: Session = Depends(get_db)):
     """Turn the link off for good. A new one gets a new address; versions go on counting."""
     project = _owned_project(project_id, user, db)
     project.workshop_token = None

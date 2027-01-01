@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { t } from '../i18n';
-import { CircleCheck, LayoutGrid, LoaderCircle, LogIn, Mail, UserPlus } from 'lucide-react';
+import { CircleCheck, LayoutGrid, LoaderCircle, LogIn, Mail, TriangleAlert, UserPlus } from 'lucide-react';
 import { friendlyError, requestPasswordReset, resetPassword, saasLogin, saasSignup } from '../api';
 import type { SaaSUser } from '../types';
 
@@ -74,7 +74,7 @@ export default function AuthView({ onAuthed, onTryWithoutAccount }: Props) {
   }[mode];
 
   return (
-    <main className="page page-narrow">
+    <main className="page page-auth">
       <div className="auth-hero">
         <span className="brand-mark auth-mark" aria-hidden="true"><LayoutGrid size={28} /></span>
         <h1>{t('Turning designs into cut lists')}</h1>
@@ -119,7 +119,7 @@ export default function AuthView({ onAuthed, onTryWithoutAccount }: Props) {
               </div>
             )}
 
-            {error && <div className="notice notice-danger" role="alert"><span aria-hidden="true">⚠️</span> {error}</div>}
+            {error && <div className="notice notice-danger" role="alert"><TriangleAlert size={16} /> <span>{error}</span></div>}
 
             <button type="submit" className="btn btn-primary btn-lg btn-block" disabled={busy}>
               {busy

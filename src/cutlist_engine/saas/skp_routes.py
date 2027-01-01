@@ -13,7 +13,7 @@ from sqlalchemy.orm import Session
 from .. import skp
 from .models import User
 from .routes import _create_project_from_content
-from .security import get_current_user, get_db
+from .security import get_db, get_member_firm, is_staff
 
 router = APIRouter()
 
@@ -31,7 +31,7 @@ def _analyse(payload: Any) -> skp.Report:
 
 
 @router.post("/api/tools/skp/check")
-def check_sketchup_parts(payload: dict, user: User = Depends(get_current_user)):
+def check_sketchup_parts(payload: dict, user: User = Depends(get_member_firm)):
     """Judge the parts without creating anything. Returns the report and a page to show."""
     report = _analyse(payload)
     return {"report": report.to_dict(), "html": skp.render_check_page(report, interactive=bool(payload.get("interactive")))}
@@ -39,7 +39,7 @@ def check_sketchup_parts(payload: dict, user: User = Depends(get_current_user)):
 
 @router.post("/api/projects/skp", status_code=201)
 def create_project_from_sketchup(
-    payload: dict, user: User = Depends(get_current_user), db: Session = Depends(get_db),
+    payload: dict, user: User = Depends(get_member_firm), staff: bool = Depends(is_staff), db: Session = Depends(get_db),
 ):
     """Make a project from the parts read in SketchUp. Refused when nothing is a board."""
     report = _analyse(payload)
@@ -60,7 +60,7 @@ def create_project_from_sketchup(
         model["filename"], model["obj"].encode("utf-8"), str(payload.get("name") or model["title"]),
         values["sheet_width"], values["sheet_height"], float(settings.get("thickness") or model["thickness"]),
         values["kerf"], values["min_part_length"], values["min_part_width"], values["min_confidence"],
-        values["sheet_cost"], str(settings.get("currency") or "INR"), False, user, db,
+        values["sheet_cost"], str(settings.get("currency") or "INR"), False, user, db, staff,
     )
     created["report"] = report.to_dict()
     return created

@@ -152,3 +152,33 @@ def get_current_user(
     if user is None:
         raise HTTPException(status.HTTP_401_UNAUTHORIZED, "Unknown account")
     return user
+
+
+# ---------------------------------------------------------------------------
+# Whose work a request is about
+#
+# get_current_user is the person signed in. It is right for their own account (/auth/...), and
+# wrong for the firm's work: a member owns none. Work routes use one of the two below. Use
+# get_partner_firm unless staff need the route, and then never return money from it.
+# ---------------------------------------------------------------------------
+
+def is_staff(person: User = Depends(get_current_user)) -> bool:
+    """True for a member who may not see money. An unknown role counts as staff."""
+    return person.owner_id is not None and person.team_role != "partner"
+
+
+def get_member_firm(person: User = Depends(get_current_user), db: Session = Depends(get_db)) -> User:
+    """The account whose work this person shares: their own, or their team owner's. Open to staff."""
+    if person.owner_id is None:
+        return person
+    firm = db.get(User, person.owner_id)
+    if firm is None or firm.owner_id is not None:
+        raise HTTPException(status.HTTP_403_FORBIDDEN, "You are no longer in this team.")
+    return firm
+
+
+def get_partner_firm(firm: User = Depends(get_member_firm), staff: bool = Depends(is_staff)) -> User:
+    """The same account, closed to staff."""
+    if staff:
+        raise HTTPException(status.HTTP_403_FORBIDDEN, "Only the owner or a partner can do this.")
+    return firm

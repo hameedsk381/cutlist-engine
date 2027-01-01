@@ -11,7 +11,7 @@ from sqlalchemy.orm import Session
 from .models import Project, User
 from .order import build_order, normalise_order, order_csv
 from .routes import _latest_done_job, _owned_project
-from .security import get_current_user, get_db
+from .security import get_db, get_member_firm, get_partner_firm
 from .vendor_check import check_vendor, normalise_check
 
 router = APIRouter()
@@ -35,12 +35,12 @@ def _save(project: Project, key: str, value: dict, db: Session) -> None:
 
 
 @router.get("/api/projects/{project_id}/order")
-def get_order(project_id: int, user: User = Depends(get_current_user), db: Session = Depends(get_db)):
+def get_order(project_id: int, user: User = Depends(get_member_firm), db: Session = Depends(get_db)):
     return _order_for(_owned_project(project_id, user, db), db)
 
 
 @router.put("/api/projects/{project_id}/order")
-def put_order(project_id: int, payload: dict, user: User = Depends(get_current_user), db: Session = Depends(get_db)):
+def put_order(project_id: int, payload: dict, user: User = Depends(get_member_firm), db: Session = Depends(get_db)):
     """Save the choices behind the list. The cutting plan itself does not change."""
     project = _owned_project(project_id, user, db)
     try:
@@ -52,7 +52,7 @@ def put_order(project_id: int, payload: dict, user: User = Depends(get_current_u
 
 
 @router.get("/api/projects/{project_id}/order.csv")
-def download_order(project_id: int, user: User = Depends(get_current_user), db: Session = Depends(get_db)):
+def download_order(project_id: int, user: User = Depends(get_member_firm), db: Session = Depends(get_db)):
     project = _owned_project(project_id, user, db)
     body = order_csv(_order_for(project, db))
     name = re.sub(r"[^A-Za-z0-9._-]+", "-", f"{project.name}-order").strip("-") or "order"
@@ -67,13 +67,13 @@ def _check_for(project: Project, db: Session) -> dict:
 
 
 @router.get("/api/projects/{project_id}/vendor-check")
-def get_vendor_check(project_id: int, user: User = Depends(get_current_user), db: Session = Depends(get_db)):
+def get_vendor_check(project_id: int, user: User = Depends(get_partner_firm), db: Session = Depends(get_db)):
     return _check_for(_owned_project(project_id, user, db), db)
 
 
 @router.put("/api/projects/{project_id}/vendor-check")
 def put_vendor_check(
-    project_id: int, payload: dict, user: User = Depends(get_current_user), db: Session = Depends(get_db),
+    project_id: int, payload: dict, user: User = Depends(get_partner_firm), db: Session = Depends(get_db),
 ):
     """Save the vendor's numbers and compare them with the order list."""
     project = _owned_project(project_id, user, db)

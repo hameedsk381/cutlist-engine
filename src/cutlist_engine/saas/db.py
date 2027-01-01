@@ -53,6 +53,8 @@ def _ensure_columns() -> None:
             "email_verified BOOLEAN NOT NULL DEFAULT 0",
             "verification_token VARCHAR(128)",
             "brand_json TEXT",
+            "owner_id INTEGER",
+            "team_role VARCHAR(16)",
         ],
         "projects": [
             "share_token VARCHAR(64)",

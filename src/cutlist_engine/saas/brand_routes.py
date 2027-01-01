@@ -14,7 +14,7 @@ from .models import User
 from .quote import quote_totals
 from .quote_pdf import build_quote_pdf
 from .routes import _latest_done_job, _owned_project
-from .security import get_current_user, get_db
+from .security import get_partner_firm, get_db
 
 router = APIRouter()
 
@@ -24,12 +24,12 @@ def _brand_payload(user: User) -> dict:
 
 
 @router.get("/api/brand")
-def get_brand(user: User = Depends(get_current_user)):
+def get_brand(user: User = Depends(get_partner_firm)):
     return _brand_payload(user)
 
 
 @router.put("/api/brand")
-def put_brand(payload: dict, user: User = Depends(get_current_user), db: Session = Depends(get_db)):
+def put_brand(payload: dict, user: User = Depends(get_partner_firm), db: Session = Depends(get_db)):
     try:
         brand = normalise_brand(payload, load_brand(user))
     except ValueError as exc:
@@ -40,7 +40,7 @@ def put_brand(payload: dict, user: User = Depends(get_current_user), db: Session
 
 
 @router.post("/api/brand/logo")
-async def upload_logo(file: UploadFile = File(...), user: User = Depends(get_current_user)):
+async def upload_logo(file: UploadFile = File(...), user: User = Depends(get_partner_firm)):
     try:
         save_logo(user.id, await file.read())
     except ValueError as exc:
@@ -49,7 +49,7 @@ async def upload_logo(file: UploadFile = File(...), user: User = Depends(get_cur
 
 
 @router.get("/api/brand/logo")
-def get_logo(user: User = Depends(get_current_user)):
+def get_logo(user: User = Depends(get_partner_firm)):
     path = logo_path(user.id)
     if not path.exists():
         raise HTTPException(404, "No logo saved")
@@ -57,7 +57,7 @@ def get_logo(user: User = Depends(get_current_user)):
 
 
 @router.delete("/api/brand/logo")
-def delete_logo(user: User = Depends(get_current_user)):
+def delete_logo(user: User = Depends(get_partner_firm)):
     logo_path(user.id).unlink(missing_ok=True)
     return _brand_payload(user)
 
@@ -65,7 +65,7 @@ def delete_logo(user: User = Depends(get_current_user)):
 @router.get("/api/projects/{project_id}/quote.pdf")
 def quote_pdf(
     project_id: int, parts: bool = False,
-    user: User = Depends(get_current_user), db: Session = Depends(get_db),
+    user: User = Depends(get_partner_firm), db: Session = Depends(get_db),
 ):
     """The saved quote as a branded PDF for the client. `parts=true` adds the parts list."""
     project = _owned_project(project_id, user, db)

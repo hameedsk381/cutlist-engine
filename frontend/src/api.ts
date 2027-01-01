@@ -1,4 +1,4 @@
-import type { AssistantAnswer, BrandProfile, ClientJob, ClientJobData, ClientJobSummary, HomeUnitInput, MaterialOrder, OrderSettings, LinearPlan, PartOverrides, PaymentEntry, PurchaseDraft, Purchases, QuoteInput, SiteItem, SitePhoto, SiteView, VendorCheck, VendorCheckSettings, WorkshopLink } from './types';
+import type { AssistantAnswer, BrandProfile, ClientJob, ClientJobData, ClientJobSummary, HomeUnitInput, LinearPlan, MaterialOrder, OrderSettings, PartOverrides, PaymentEntry, PurchaseDraft, Purchases, QuoteInput, SiteItem, SitePhoto, SiteView, StaffJob, StaffPurchases, Team, TeamInviteInfo, TeamRole, VendorCheck, VendorCheckSettings, WorkshopLink } from './types';
 import axios from 'axios';
 import type {
   ExtractResult, FinalizeResult, ProcessResult, ReviewDecisions,
@@ -576,4 +576,64 @@ export async function askAssistant(
 ): Promise<AssistantAnswer> {
   const r = await api.post(`/api/projects/${projectId}/ai/chat`, { message, history, language });
   return r.data as AssistantAnswer;
+}
+
+// --- Teams ----------------------------------------------------------------
+
+export async function getTeam(): Promise<Team> {
+  return (await api.get('/auth/team')).data;
+}
+
+export async function inviteToTeam(email: string, role: TeamRole): Promise<Team> {
+  return (await api.post('/auth/team/invites', { email, role })).data;
+}
+
+export async function withdrawInvite(id: number): Promise<Team> {
+  return (await api.delete(`/auth/team/invites/${id}`)).data;
+}
+
+export async function changeTeamRole(id: number, role: TeamRole): Promise<Team> {
+  return (await api.put(`/auth/team/members/${id}`, { role })).data;
+}
+
+export async function removeFromTeam(id: number): Promise<Team> {
+  return (await api.delete(`/auth/team/members/${id}`)).data;
+}
+
+export async function leaveTeam(): Promise<SaaSUser> {
+  return (await api.post('/auth/team/leave')).data;
+}
+
+export async function readInvite(token: string): Promise<TeamInviteInfo> {
+  return (await api.get(`/auth/join/${encodeURIComponent(token)}`)).data;
+}
+
+export async function joinTeam(token: string, password: string): Promise<SaaSUser> {
+  const fd = new FormData();
+  fd.append('token', token);
+  fd.append('password', password);
+  const r = await api.post('/auth/join', fd);
+  setSaasToken(r.data.token);
+  return r.data.user;
+}
+
+export async function listStaffJobs(): Promise<StaffJob[]> {
+  return (await api.get('/api/client-jobs')).data;
+}
+
+export async function getStaffJob(id: number): Promise<StaffJob> {
+  return (await api.get(`/api/client-jobs/${id}`)).data;
+}
+
+export async function getStaffPurchases(job: number): Promise<StaffPurchases> {
+  return (await api.get(purchasesUrl(job))).data;
+}
+
+/** A draft without rates, for the owner to complete and place. */
+export async function addStaffOrder(job: number, vendor: string, lines: { item: string; quantity: number; unit: string }[]): Promise<StaffPurchases> {
+  return (await api.post(purchasesUrl(job), { vendor, lines })).data;
+}
+
+export async function setStaffReceived(job: number, order: number, received: number[]): Promise<StaffPurchases> {
+  return (await api.put(`${purchasesUrl(job, order)}/received`, { received })).data;
 }

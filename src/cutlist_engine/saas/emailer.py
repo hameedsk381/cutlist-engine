@@ -13,7 +13,7 @@ logger = logging.getLogger(__name__)
 APP_URL = os.environ.get("CUTLIST_APP_URL", "").rstrip("/")
 
 
-def _smtp_configured() -> bool:
+def configured() -> bool:
     return bool(os.environ.get("CUTLIST_SMTP_HOST", "").strip())
 
 
@@ -76,6 +76,19 @@ def send_quote_decision_email(to: str, job: str, version: int, approved: bool, b
         send_email(to, subject, f"{body}\nOpen the job: {APP_URL or 'http://localhost:8000'}/\n")
     except Exception:
         logger.exception("could not email the designer about a quote decision")
+
+
+def send_team_invite_email(to: str, firm: str, token: str) -> None:
+    """A failure is logged, not raised: the owner can copy the link and send it themselves."""
+    link = f"{APP_URL or 'http://localhost:8000'}/?join={token}"
+    try:
+        send_email(to, " ".join(f"{firm} invited you to CutList".split())[:200], (
+            f"{firm} invited you to work with them on CutList.\n\n"
+            f"Join here (the link works once, for 7 days): {link}\n\n"
+            "If you were not expecting this, ignore this email."
+        ))
+    except Exception:
+        logger.exception("could not email a team invitation")
 
 
 def send_password_reset_email(to: str, token: str) -> None:

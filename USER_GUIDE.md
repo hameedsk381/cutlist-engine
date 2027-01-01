@@ -160,6 +160,28 @@ Open **On site** on a client job to keep track of the work.
 - Each account has a limit on photo space, shown under **Add photos**. Deleting a photo, a job or your account deletes its files.
 - Ask before you photograph people, and before you show a client's home to anyone else.
 
+### Your team
+
+A small firm can share one account's work. Open **Your team** at the bottom of the **Client jobs** page, type a person's email, choose what they join as, and press **Invite**. They get a link by email, or you can copy it and send it yourself. It works once, for 7 days, and only for that email.
+
+| | Partner | Staff |
+|---|---|---|
+| Client jobs, rooms and quantities | Yes | See only |
+| Cutting plans, labels, workshop link | Yes | Yes |
+| Material needed, deliveries | Yes | Yes |
+| Ask for material (a draft without rates) | Yes | Yes |
+| Site tasks, snags and photos | Yes | Add and change, not delete |
+| Choose what the client sees | Yes | No |
+| Prices, costs, quotes, payments, profit | Yes | **Never** |
+| Studio details, client links | Yes | No |
+| Invite and remove people | Only the owner | No |
+
+- **Staff see no amounts anywhere,** in downloads either. Do not write prices in a job name, a room name, an order note or the workshop note, because staff can read those.
+- A cutting plan made by staff uses your latest sheet price for that size, so your costs stay right.
+- **Removing someone** ends their access at once. Their work stays with you.
+- An existing CutList account can join only if it has no work of its own, because that work would be hidden. Invite another email instead.
+- You can have up to 10 people besides you. Everyone shares your monthly cutting plans and photo space.
+
 ### Whole home
 
 Plan a kitchen, wardrobes and other units as one job. Finish each unit as its own project first, then press **Whole home** on the projects page, tick the units, say how many of each and what to call them, and press **Plan units together**.

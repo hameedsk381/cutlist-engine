@@ -25,6 +25,10 @@ class User(Base):
     verification_token: Mapped[str | None] = mapped_column(String(128), nullable=True)
     brand_json: Mapped[str | None] = mapped_column(Text, nullable=True)
     """Studio details printed on client quotes (see brand.py)."""
+    owner_id: Mapped[int | None] = mapped_column(Integer, nullable=True, index=True)
+    """Set for a member of somebody's team: the account whose work they share (see team.py)."""
+    team_role: Mapped[str | None] = mapped_column(String(16), nullable=True)
+    """partner | staff, for a member."""
 
     projects: Mapped[list["Project"]] = relationship(
         back_populates="user", cascade="all, delete-orphan"
@@ -221,6 +225,19 @@ class SitePhoto(Base):
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=utcnow)
 
     job: Mapped[ClientJob] = relationship(back_populates="site_photos")
+
+
+class TeamInvite(Base):
+    """An invitation to join an account's team. The link works once, for the email it was made for."""
+    __tablename__ = "team_invites"
+
+    id: Mapped[int] = mapped_column(primary_key=True)
+    owner_id: Mapped[int] = mapped_column(Integer, index=True)
+    email: Mapped[str] = mapped_column(String(255))
+    role: Mapped[str] = mapped_column(String(16))
+    token: Mapped[str] = mapped_column(String(64), unique=True, index=True)
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=utcnow)
+    accepted_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
 
 
 class ApiKey(Base):

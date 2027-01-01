@@ -138,12 +138,12 @@ export function MoneyPanel({ job, onJob }: { job: ClientJob; onJob: (job: Client
           {profit.owed > 0 && <tr><td>{t('Ordered and still to pay')}</td><td className="num">{money(profit.owed)}</td></tr>}
           <tr><td>{t('Cash in hand from this job')}</td><td className="num">{money(profit.in_hand)}</td></tr>
           {profit.expected !== null && (
-            <tr className="quote-total" style={profit.expected < 0 ? { color: 'var(--danger)' } : undefined}>
+            <tr className="quote-total" style={profit.expected < 0 ? { color: 'var(--destructive)' } : undefined}>
               <td><strong>{t(profit.expected < 0 ? 'Loss at this point' : 'Profit you can expect')}</strong></td><td className="num"><strong>{money(profit.expected)}</strong></td>
             </tr>
           )}
         </tbody></table>
-        {profit.over_plan > 0 && <p className="small" style={{ color: 'var(--danger)' }}>{tf('You have spent or ordered {amount} more than you planned.', { amount: money(profit.over_plan) })}</p>}
+        {profit.over_plan > 0 && <p className="small" style={{ color: 'var(--destructive)' }}>{tf('You have spent or ordered {amount} more than you planned.', { amount: money(profit.over_plan) })}</p>}
         {job.priced.uncosted > 0 && <p className="small" style={{ color: 'var(--warn)' }}>{tf('Lines with no planned cost: {count}. Expect to keep less than this.', { count: job.priced.uncosted })}</p>}
         {!!profit.tax && <p className="small muted">{tf('{amount} of the agreed price is tax, which is not yours to keep. Record spending as you paid it, with its tax.', { amount: money(profit.tax) })}</p>}
       </div>

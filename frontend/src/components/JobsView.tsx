@@ -77,7 +77,7 @@ export default function JobsView({ projects, openId, onOpenIdChange, onOpenProje
     <div className="stack">
       <p className="muted">{t('One job for each client: every room, the carpentry from your cutting plans, all other work, and one quote.')}</p>
       {error && <div className="notice notice-danger" role="alert"><TriangleAlert size={20} /> {error}</div>}
-      <form className="card row" onSubmit={e => { e.preventDefault(); void create(); }}>
+      <form className="row" onSubmit={e => { e.preventDefault(); void create(); }}>
         <input className="input" style={{ flex: 1, minWidth: 200 }} aria-label={t('Name of the new job')} placeholder={t('Example: Rao residence, 3 BHK')} maxLength={120} value={name} onChange={e => setName(e.target.value)} />
         <button type="submit" className="btn btn-primary" disabled={busy || !name.trim()}><Plus size={18} /> {t('New client job')}</button>
       </form>
@@ -99,7 +99,7 @@ export default function JobsView({ projects, openId, onOpenIdChange, onOpenProje
           <p className="small muted">{t('Add your studio name and logo below first, so they are on everything you send.')}</p>
         </section>
       )}
-      {jobs?.map(job => (
+      {!!jobs?.length && <div className="row-list">{jobs.map(job => (
         <section key={job.id} className="card card-flat project-row">
           <div className="row">
             <div>
@@ -113,10 +113,10 @@ export default function JobsView({ projects, openId, onOpenIdChange, onOpenProje
               ? <span className="small" style={{ color: 'var(--warn)' }}>{tf('{count} without a price', { count: job.missing })}</span>
               : job.total !== null && <strong className="num">{money(job.total)}</strong>}
             <button type="button" className="btn" onClick={() => onOpenIdChange(job.id)}>{t('Open job')}</button>
-            <button type="button" className="btn" aria-label={`${t('Delete job')}: ${job.name}`} onClick={() => void remove(job)}><Trash2 size={16} /></button>
+            <button type="button" className="btn btn-ghost btn-icon" aria-label={`${t('Delete job')}: ${job.name}`} onClick={() => void remove(job)}><Trash2 size={16} /></button>
           </div>
         </section>
-      ))}
+      ))}</div>}
     </div>
   );
 }
@@ -153,7 +153,7 @@ function JobEditor({ id, projects, onBack, onOpenProject, onNewPlan }: EditorPro
 
   const leave = (go: () => void) => { if (!edits || window.confirm(t('You have changes that are not saved. Leave without saving?'))) go(); };
   const back = (
-    <button type="button" className="btn btn-ghost" onClick={() => leave(onBack)}><ChevronLeft size={20} /> {t('Client jobs')}</button>
+    <button type="button" className="btn btn-ghost back" onClick={() => leave(onBack)}><ChevronLeft size={20} /> {t('Client jobs')}</button>
   );
   if (!job) {
     return <div className="stack">{back}{error ? <div className="notice notice-danger" role="alert">{error}</div> : <LoaderCircle size={28} className="spinner" />}</div>;
@@ -295,7 +295,7 @@ function JobEditor({ id, projects, onBack, onOpenProject, onNewPlan }: EditorPro
       </section>
 
       <PurchasesPanel job={job} onJob={setJob} />
-      <SitePanel job={job} />
+      <SitePanel job={{ id: job.id, name: job.name, address: job.data.address, rooms: job.data.rooms.map(r => r.name) }} />
       <MoneyPanel job={job} onJob={setJob} />
     </div>
   );
@@ -329,7 +329,7 @@ function RoomCard({ room, priced, projects, onChange, onRemove, onOpenProject, o
   return (
     <section className="card stack">
       <div className="row" style={{ flexWrap: 'nowrap' }}>
-        <input className="input" style={{ fontWeight: 700, flex: 1, minWidth: 0 }} aria-label={t('Room name')} placeholder={t('Room name')} maxLength={80} value={room.name} onChange={e => onChange({ name: e.target.value })} />
+        <input className="input" style={{ fontWeight: 600, flex: 1, minWidth: 0 }} aria-label={t('Room name')} placeholder={t('Room name')} maxLength={80} value={room.name} onChange={e => onChange({ name: e.target.value })} />
         {priced && <strong className="num">{money(priced.subtotal)}</strong>}
         <button type="button" className="btn btn-ghost" aria-label={`${t('Remove')} ${key}`} onClick={onRemove}><Trash2 size={18} /></button>
       </div>

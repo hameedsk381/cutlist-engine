@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react';
 import { t } from './i18n';
-import { Check, LayoutGrid, LoaderCircle, LogIn, MessageCircle, RotateCcw } from 'lucide-react';
+import { Check, LayoutGrid, LoaderCircle, LogIn, LogOut, MessageCircle, RotateCcw } from 'lucide-react';
 import LanguageSwitch from './components/LanguageSwitch';
 import UploadView from './components/UploadView';
 import ReviewView from './components/ReviewView';
@@ -8,6 +8,7 @@ import Dashboard from './components/Dashboard';
 import ChatDrawer from './components/ChatDrawer';
 import AuthView from './components/AuthView';
 import LandingView from './components/LandingView';
+import { JoinView } from './components/Team';
 import ProjectsView from './components/ProjectsView';
 import {
   clearSaasToken, describeToModel, extractBoards, finalizeSession, friendlyError, getSaasToken, saasMe,
@@ -24,6 +25,16 @@ const STEPS: { view: AppView; label: string }[] = [
 ];
 
 const OPENED_BY_RESET_LINK = new URLSearchParams(window.location.search).has('reset');
+/** An invitation opens the app as /?join=TOKEN. Read once, then taken out of the address bar. */
+const JOIN_TOKEN = (() => {
+  const url = new URL(window.location.href);
+  const token = url.searchParams.get('join') || '';
+  if (token) {
+    url.searchParams.delete('join');
+    window.history.replaceState({}, '', url.pathname + url.search + url.hash);
+  }
+  return token;
+})();
 
 export default function App() {
   const [view, setView] = useState<AppView>('upload');
@@ -37,6 +48,7 @@ export default function App() {
     () => (OPENED_BY_RESET_LINK ? 'auth' : getSaasToken() ? 'unknown' : 'anon'),
   );
   const [user, setUser] = useState<SaaSUser | null>(null);
+  const [joinToken, setJoinToken] = useState(JOIN_TOKEN);
 
   useEffect(() => {
     if (OPENED_BY_RESET_LINK || !getSaasToken()) return; // 'auth' or 'anon' already
@@ -129,6 +141,12 @@ export default function App() {
     setChatOpen(false);
   };
 
+  const signOut = () => {
+    clearSaasToken();
+    setUser(null);
+    setAuthState('anon');
+  };
+
   // --- SaaS routing --------------------------------------------------------
   if (authState === 'unknown') {
     return (
@@ -138,16 +156,39 @@ export default function App() {
     );
   }
 
+  if (joinToken) {
+    return (
+      <div className="app">
+        <JoinView token={joinToken} onLeave={() => setJoinToken('')} onJoined={(u) => { setUser(u); setAuthState('saas'); setJoinToken(''); }} />
+      </div>
+    );
+  }
+
   if (authState === 'saas' && user) {
     return (
       <div className="app">
+        <header className="topbar">
+          <div className="topbar-inner">
+            <div className="brand">
+              <span className="brand-mark" aria-hidden="true"><LayoutGrid size={16} /></span>
+              <span className="brand-name hide-sm">CutList</span>
+              <span className="brand-sep hide-sm" aria-hidden="true">/</span>
+              <span className="brand-who truncate">{user.firm ?? user.email}</span>
+            </div>
+            <div className="topbar-actions">
+              <LanguageSwitch />
+              <button type="button" className="btn btn-ghost" aria-label={t('Sign out')} onClick={signOut}>
+                <LogOut size={16} /> <span className="hide-sm">{t('Sign out')}</span>
+              </button>
+            </div>
+          </div>
+        </header>
         <ProjectsView
+          // A different person or role starts from a clean screen.
+          key={`${user.id}-${user.role}`}
           user={user}
-          onSignOut={() => {
-            clearSaasToken();
-            setUser(null);
-            setAuthState('anon');
-          }}
+          onUser={setUser}
+          onSignOut={signOut}
         />
       </div>
     );

@@ -179,11 +179,11 @@ export default function Dashboard({ result, finalized, designNotes = [], tools, 
                 : byThickness.map(([t, n]) => `${n} × ${t} mm`).join(' · ')}
             </div>
           </div>
-          <div className="stat">
+          {summary.total_material_cost !== undefined && <div className="stat">
             <div className="stat-label">{t('Material cost')}</div>
             <div className="stat-value num">{money(summary.total_material_cost)}</div>
             <div className="stat-sub">{t('at the sheet price you entered')}</div>
-          </div>
+          </div>}
           <div className="stat">
             <div className="stat-label">{t('Wood used')}</div>
             <div className="stat-value num">{Math.round(summary.utilization_percent)}%</div>

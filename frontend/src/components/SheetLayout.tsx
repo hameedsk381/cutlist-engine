@@ -175,7 +175,7 @@ export default function SheetLayout({
           </defs>
 
           {/* Size lines */}
-          <g className="sheet-dim" stroke="var(--text-3)" strokeWidth={stroke} fill="var(--text-2)">
+          <g className="sheet-dim" stroke="var(--muted-foreground)" strokeWidth={stroke} fill="var(--muted-foreground)">
             <path d={`M0 ${-pad * 0.55} H${sheet.width} M0 ${-pad * 0.8} v${pad * 0.5} M${sheet.width} ${-pad * 0.8} v${pad * 0.5}`} fill="none" />
             <text x={sheet.width / 2} y={-pad * 0.8} fontSize={pad * 0.62} textAnchor="middle" stroke="none" fontWeight="700">
               {Math.round(sheet.width)} mm

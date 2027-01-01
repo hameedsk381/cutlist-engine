@@ -13,7 +13,7 @@ from . import site
 from .brand import load_brand, logo_path
 from .client_job_routes import _PRIVATE, _owned
 from .models import ClientJob, SiteItem, SitePhoto, User
-from .security import get_current_user, get_db
+from .security import get_db, get_member_firm, get_partner_firm, is_staff
 from .share_page import render_missing, render_progress_page
 
 router = APIRouter()
@@ -41,15 +41,15 @@ def _file(photo: SitePhoto, size: str, cache: str) -> FileResponse:
 
 
 @router.get("/api/client-jobs/{job_id}/site")
-def get_site(job_id: int, user: User = Depends(get_current_user), db: Session = Depends(get_db)):
+def get_site(job_id: int, user: User = Depends(get_member_firm), db: Session = Depends(get_db)):
     return site.payload(_owned(job_id, user, db), db)
 
 
 @router.post("/api/client-jobs/{job_id}/site/items", status_code=201)
-def add_item(job_id: int, body: dict, user: User = Depends(get_current_user), db: Session = Depends(get_db)):
+def add_item(job_id: int, body: dict, user: User = Depends(get_member_firm), staff: bool = Depends(is_staff), db: Session = Depends(get_db)):
     job = _owned(job_id, user, db)
     try:
-        fields = site.normalise_item(body)
+        fields = site.normalise_item({**body, "shared": False} if staff else body)  # the owner decides what the client sees
     except ValueError as exc:
         raise HTTPException(422, str(exc)) from exc
     if db.query(SiteItem).filter(SiteItem.job_id == job.id).count() >= site.MAX_ITEMS:
@@ -60,11 +60,11 @@ def add_item(job_id: int, body: dict, user: User = Depends(get_current_user), db
 
 
 @router.put("/api/client-jobs/{job_id}/site/items/{item_id}")
-def save_item(job_id: int, item_id: int, body: dict, user: User = Depends(get_current_user), db: Session = Depends(get_db)):
+def save_item(job_id: int, item_id: int, body: dict, user: User = Depends(get_member_firm), staff: bool = Depends(is_staff), db: Session = Depends(get_db)):
     job = _owned(job_id, user, db)
     item = _item(job, item_id, db)
     try:
-        fields = site.normalise_item(body)
+        fields = site.normalise_item({**body, "shared": item.shared} if staff else body)
     except ValueError as exc:
         raise HTTPException(422, str(exc)) from exc
     if fields["done"] != item.done:
@@ -76,7 +76,7 @@ def save_item(job_id: int, item_id: int, body: dict, user: User = Depends(get_cu
 
 
 @router.delete("/api/client-jobs/{job_id}/site/items/{item_id}")
-def delete_item(job_id: int, item_id: int, user: User = Depends(get_current_user), db: Session = Depends(get_db)):
+def delete_item(job_id: int, item_id: int, user: User = Depends(get_partner_firm), db: Session = Depends(get_db)):
     job = _owned(job_id, user, db)
     db.delete(_item(job, item_id, db))
     db.commit()
@@ -86,11 +86,11 @@ def delete_item(job_id: int, item_id: int, user: User = Depends(get_current_user
 @router.post("/api/client-jobs/{job_id}/site/photos", status_code=201)
 def upload_photo(
     job_id: int, file: UploadFile = File(...), caption: str = Form(""), room: str = Form(""), day: str = Form(""),
-    shared: bool = Form(False), user: User = Depends(get_current_user), db: Session = Depends(get_db),
+    shared: bool = Form(False), user: User = Depends(get_member_firm), staff: bool = Depends(is_staff), db: Session = Depends(get_db),
 ):
     job = _owned(job_id, user, db)
     try:
-        fields = site.photo_fields({"caption": caption, "room": room, "day": day, "shared": shared})
+        fields = site.photo_fields({"caption": caption, "room": room, "day": day, "shared": shared and not staff})
         site.add_photo(job, file.file.read(site.UPLOAD_MAX_BYTES + 1), fields, db)
     except ValueError as exc:
         raise HTTPException(422, str(exc)) from exc
@@ -98,11 +98,11 @@ def upload_photo(
 
 
 @router.put("/api/client-jobs/{job_id}/site/photos/{photo_id}")
-def save_photo(job_id: int, photo_id: int, body: dict, user: User = Depends(get_current_user), db: Session = Depends(get_db)):
+def save_photo(job_id: int, photo_id: int, body: dict, user: User = Depends(get_member_firm), staff: bool = Depends(is_staff), db: Session = Depends(get_db)):
     job = _owned(job_id, user, db)
     photo = _photo(job, photo_id, db)
     try:
-        fields = site.photo_fields({**site.photo_payload(photo), **body})
+        fields = site.photo_fields({**site.photo_payload(photo), **body, **({"shared": photo.shared} if staff else {})})
     except ValueError as exc:
         raise HTTPException(422, str(exc)) from exc
     for field, value in fields.items():
@@ -112,7 +112,7 @@ def save_photo(job_id: int, photo_id: int, body: dict, user: User = Depends(get_
 
 
 @router.delete("/api/client-jobs/{job_id}/site/photos/{photo_id}")
-def remove_photo(job_id: int, photo_id: int, user: User = Depends(get_current_user), db: Session = Depends(get_db)):
+def remove_photo(job_id: int, photo_id: int, user: User = Depends(get_partner_firm), db: Session = Depends(get_db)):
     job = _owned(job_id, user, db)
     site.delete_photo(_photo(job, photo_id, db), db)
     return site.payload(job, db)
@@ -120,7 +120,7 @@ def remove_photo(job_id: int, photo_id: int, user: User = Depends(get_current_us
 
 @router.get("/api/client-jobs/{job_id}/site/photos/{photo_id}")
 def get_photo(
-    job_id: int, photo_id: int, size: str = "full", user: User = Depends(get_current_user), db: Session = Depends(get_db),
+    job_id: int, photo_id: int, size: str = "full", user: User = Depends(get_member_firm), db: Session = Depends(get_db),
 ):
     return _file(_photo(_owned(job_id, user, db), photo_id, db), size, "private, max-age=86400")
 
