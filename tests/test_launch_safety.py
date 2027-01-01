@@ -159,3 +159,9 @@ def test_content_security_policy_is_sent_and_can_be_relaxed(client, monkeypatch)
 
     monkeypatch.setenv("CUTLIST_CSP", "default-src 'none'")
     assert client.get("/healthz").headers["content-security-policy"] == "default-src 'none'"
+
+
+def test_page_details_describe_the_product_for_designers():
+    """Search results and link previews come from this file, so it must not drift back to the old pitch."""
+    page = (Path(__file__).parent.parent / "frontend" / "index.html").read_text(encoding="utf-8")
+    assert "interior designers" in page and "cutting plans for furniture" not in page

@@ -79,7 +79,7 @@ export default function AuthView({ onAuthed, onTryWithoutAccount }: Props) {
         <span className="brand-mark auth-mark" aria-hidden="true"><LayoutGrid size={28} /></span>
         <h1>{t('Turning designs into cut lists')}</h1>
         <p className="lead">
-          {t('Upload a 3D model, get nested sheet layouts, DXF, G-code and a workshop-ready parts list — in one click.')}
+          {t('Quote whole interiors, get them approved, and run each job from one place.')}
         </p>
       </div>
 
@@ -103,7 +103,7 @@ export default function AuthView({ onAuthed, onTryWithoutAccount }: Props) {
                 <label htmlFor="auth-email">{t('Email')}</label>
                 <input
                   id="auth-email" className="input" type="email" required autoComplete="email"
-                  placeholder="you@workshop.in" value={email} onChange={(e) => setEmail(e.target.value)}
+                  placeholder="you@studio.in" value={email} onChange={(e) => setEmail(e.target.value)}
                 />
               </div>
             )}

@@ -91,9 +91,9 @@ Open **Quote for your customer**, fill in labour, hardware, margin and the custo
 
 ### Client jobs: one quote for the whole interior
 
-Press **Client jobs** at the top of the projects page. A job holds one client's whole interior, room by room.
+The app opens on **Client jobs**. Set your studio name, logo and GST at the bottom of that page first. A job holds one client's whole interior, room by room.
 
-- **Carpentry** comes from your cutting plans. Pick a finished project and its price is taken from the quote saved on it, so you never type it twice. Change that quote and the job follows.
+- **Carpentry** comes from your cutting plans. In a room, press **New carpentry from a design** to make one; it joins that room by itself. Or pick a finished project and its price is taken from the quote saved on it, so you never type it twice. Change that quote and the job follows.
 - **Other work** such as false ceiling, painting, electrical points or countertops is a quantity and your rate, in sq ft, running ft, numbers or as a lump sum. Add what it costs you to see what you keep.
 - **Your design fee** can be a percent of the work, a rate per sq ft of floor or a fixed amount. A discount comes off before tax.
 - **No half-finished totals.** If a unit has no quote yet, the job shows no total, the PDF is refused and the client's link says the price is not ready.

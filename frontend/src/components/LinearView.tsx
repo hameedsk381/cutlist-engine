@@ -55,7 +55,7 @@ export default function LinearView({ onBack }: { onBack: () => void }) {
 
   return (
     <main className="page">
-      <button type="button" className="btn btn-ghost no-print" onClick={onBack}><ChevronLeft size={20} /> {t('Your projects')}</button>
+      <button type="button" className="btn btn-ghost no-print" onClick={onBack}><ChevronLeft size={20} /> {t('Cutting plans')}</button>
       <div className="page-head">
         <h1>{t('Cut lengths')}</h1>
         <p className="lead">{t('For timber, beading, pipe and profiles. List the lengths you need and we fit them onto the fewest bars.')}</p>

@@ -19,6 +19,8 @@ interface Props {
   openId: number | null;
   onOpenIdChange: (id: number | null) => void;
   onOpenProject: (project: SaaSProject) => void;
+  /** Make a cutting plan that will join this room. */
+  onNewPlan: (room: { job: number; index: number; name: string }) => void;
 }
 
 const money = (v: number) => new Intl.NumberFormat('en-IN', { style: 'currency', currency: 'INR', maximumFractionDigits: 0 }).format(v);
@@ -41,7 +43,7 @@ const PROBLEM: Record<string, string> = {
   no_quote: 'No quote saved on this unit yet', not_ready: 'Its cutting plan is not ready', deleted: 'Project deleted', currency: 'Not priced in rupees',
 };
 
-export default function JobsView({ projects, openId, onOpenIdChange, onOpenProject }: Props) {
+export default function JobsView({ projects, openId, onOpenIdChange, onOpenProject, onNewPlan }: Props) {
   const [jobs, setJobs] = useState<ClientJobSummary[] | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
@@ -57,7 +59,7 @@ export default function JobsView({ projects, openId, onOpenIdChange, onOpenProje
   }, [openId, refresh]);
 
   if (openId !== null) {
-    return <JobEditor key={openId} id={openId} projects={projects} onBack={() => onOpenIdChange(null)} onOpenProject={onOpenProject} />;
+    return <JobEditor key={openId} id={openId} projects={projects} onBack={() => onOpenIdChange(null)} onOpenProject={onOpenProject} onNewPlan={onNewPlan} />;
   }
 
   const create = async () => {
@@ -85,7 +87,18 @@ export default function JobsView({ projects, openId, onOpenIdChange, onOpenProje
         </div>
       )}
       {jobs === null && !error && <LoaderCircle size={28} className="spinner" />}
-      {jobs?.length === 0 && <p className="muted">{t('No client jobs yet. Name one above to start.')}</p>}
+      {jobs?.length === 0 && (
+        <section className="card">
+          <h2>{t('How it works')}</h2>
+          <ol className="first-steps">
+            <li><strong>{t('Name the job')}</strong> {t('after your client or their home, in the box above.')}</li>
+            <li><strong>{t('Add the rooms')}</strong> {t('and what goes in them. Carpentry comes from your SketchUp model or a description. Add ceilings, painting and the rest as quantities and rates.')}</li>
+            <li><strong>{t('Send the quote')}</strong> {t('with your logo and GST. Your client approves it on their phone.')}</li>
+            <li><strong>{t('Run the job')}</strong> {t('from the same page: payments, material orders, site photos and the plan for your carpenter.')}</li>
+          </ol>
+          <p className="small muted">{t('Add your studio name and logo below first, so they are on everything you send.')}</p>
+        </section>
+      )}
       {jobs?.map(job => (
         <section key={job.id} className="card card-flat project-row">
           <div className="row">
@@ -113,9 +126,10 @@ interface EditorProps {
   projects: SaaSProject[];
   onBack: () => void;
   onOpenProject: (project: SaaSProject) => void;
+  onNewPlan: Props['onNewPlan'];
 }
 
-function JobEditor({ id, projects, onBack, onOpenProject }: EditorProps) {
+function JobEditor({ id, projects, onBack, onOpenProject, onNewPlan }: EditorProps) {
   const [job, setJob] = useState<ClientJob | null>(null);
   /** Unsaved typing. Null while it matches what is saved. */
   const [edits, setEdits] = useState<{ name: string; data: ClientJobData } | null>(null);
@@ -152,9 +166,15 @@ function JobEditor({ id, projects, onBack, onOpenProject }: EditorProps) {
   const setRoom = (index: number, patch: Partial<JobRoom>) => change({ rooms: data.rooms.map((r, i) => (i === index ? { ...r, ...patch } : r)) });
   const save = async () => {
     setBusy(true); setError(null);
-    try { setJob(await saveClientJob(id, name, data)); setEdits(null); }
-    catch (err) { setError(friendlyError(err, t('Could not save the job. Check the amounts and try again.'))); }
+    try { const saved = await saveClientJob(id, name, data); setJob(saved); setEdits(null); return saved; }
+    catch (err) { setError(friendlyError(err, t('Could not save the job. Check the amounts and try again.'))); return null; }
     finally { setBusy(false); }
+  };
+  /** Save first, so nothing typed is lost while the plan is being made. */
+  const newPlan = async (index: number) => {
+    const current = edits ? await save() : job;
+    const room = current?.data.rooms[index];
+    if (room) onNewPlan({ job: id, index, name: room.name });
   };
   const pdf = async () => {
     setBusy(true); setError(null);
@@ -182,6 +202,7 @@ function JobEditor({ id, projects, onBack, onOpenProject }: EditorProps) {
           onChange={patch => setRoom(index, patch)}
           onRemove={() => { if ((!room.units.length && !room.items.length) || window.confirm(tf('Remove {room} and everything in it?', { room: room.name }))) change({ rooms: data.rooms.filter((_, i) => i !== index) }); }}
           onOpenProject={p => leave(() => onOpenProject(p))}
+          onNewPlan={() => void newPlan(index)} busy={busy}
         />
       ))}
 
@@ -296,9 +317,11 @@ interface RoomProps {
   onChange: (patch: Partial<JobRoom>) => void;
   onRemove: () => void;
   onOpenProject: (project: SaaSProject) => void;
+  onNewPlan: () => void;
+  busy: boolean;
 }
 
-function RoomCard({ room, priced, projects, onChange, onRemove, onOpenProject }: RoomProps) {
+function RoomCard({ room, priced, projects, onChange, onRemove, onOpenProject, onNewPlan, busy }: RoomProps) {
   const key = room.name || 'room';
   const finished = projects.filter(p => p.job?.status === 'done' && !p.job.gated);
   const setUnit = (i: number, patch: Partial<JobUnit>) => onChange({ units: room.units.map((u, n) => (n === i ? { ...u, ...patch } : u)) });
@@ -362,13 +385,14 @@ function RoomCard({ room, priced, projects, onChange, onRemove, onOpenProject }:
       ))}
 
       <div className="job-add">
-        <select
+        <button type="button" className="btn" disabled={busy} onClick={onNewPlan}><Hammer size={18} /> {t('New carpentry from a design')}</button>
+        {finished.length > 0 && <select
           className="input" aria-label={tf('Add carpentry to {room}', { room: key })} value=""
           onChange={e => onChange({ units: [...room.units, { project_id: Number(e.target.value), quantity: 1, label: '' }] })}
         >
-          <option value="" disabled>{finished.length ? t('+ Add carpentry from a cutting plan') : t('No cutting plans yet')}</option>
+          <option value="" disabled>{t('+ Add carpentry from a cutting plan')}</option>
           {finished.map(p => <option key={p.id} value={p.id}>{p.name}</option>)}
-        </select>
+        </select>}
         <select
           className="input" aria-label={tf('Add other work to {room}', { room: key })} value=""
           onChange={e => {

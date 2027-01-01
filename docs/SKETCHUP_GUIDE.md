@@ -359,7 +359,7 @@ to rebuild boards from triangles.
 
 ### 8.3 Upload
 
-In the CutList web app: **New project → I have a 3D file**, choose the file,
+In the CutList web app: **Cutting plans → New cutting plan → I have a 3D file** (or, in a client job, **New carpentry from a design**), choose the file,
 set sheet size, board thickness and sheet price, then continue.
 
 ### 8.4 Units: the most common cause of wrong sizes

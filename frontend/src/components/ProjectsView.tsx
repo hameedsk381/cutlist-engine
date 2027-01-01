@@ -17,7 +17,7 @@ import { WorkshopCard } from './WorkshopCard';
 import JobsView from './JobsView';
 import BrandCard from './BrandCard';
 import {
-  aiAvailable, artifactDownloadUrl, askAssistant, createApiKey, createHome, updateHome, createProject, createProjectFromDescription, deleteAccount, deleteOffcut, deleteProject, updateProjectSettings, friendlyError, getProject,
+  aiAvailable, artifactDownloadUrl, askAssistant, createApiKey, createHome, getClientJob, saveClientJob, updateHome, createProject, createProjectFromDescription, deleteAccount, deleteOffcut, deleteProject, updateProjectSettings, friendlyError, getProject,
   listApiKeys, listOffcuts, listProjects, rerunProject, resendVerification, revokeApiKey,
   saveProjectOffcuts, shareProject,
 } from '../api';
@@ -63,8 +63,11 @@ export default function ProjectsView({ user, onSignOut }: Props) {
   const [boardPrices, setBoardPrices] = useState<BoardPrice[]>([]);
   const [home, setHome] = useState<HomeInfo | null>(null);
   const [shareUrl, setShareUrl] = useState<string | null>(null);
-  const [tab, setTab] = useState<'plans' | 'jobs'>('plans');
+  const [tab, setTab] = useState<'plans' | 'jobs'>('jobs');
   const [openJob, setOpenJob] = useState<number | null>(null);
+  /** The room a new cutting plan was started from, so the plan can be put in it. */
+  const roomForPlan = useRef<{ job: number; index: number; name: string } | null>(null);
+  const backLabel = tab === 'jobs' && openJob !== null ? t('Back to the client job') : t(tab === 'jobs' ? 'Client jobs' : 'Cutting plans');
   const [loaded, setLoaded] = useState(false);
   const pollRef = useRef<number | null>(null);
 
@@ -169,6 +172,22 @@ export default function ProjectsView({ user, onSignOut }: Props) {
 
   const [designNotes, setDesignNotes] = useState<string[]>([]);
 
+  /** Put a plan that was just made into the room it was started from. */
+  const addToRoom = async (projectId: number) => {
+    const room = roomForPlan.current;
+    roomForPlan.current = null;
+    if (!room) return;
+    try {
+      const job = await getClientJob(room.job);
+      // The job was saved before leaving it, but it may have been changed in another tab since.
+      if (job.data.rooms[room.index]?.name !== room.name) throw new Error('room moved');
+      const rooms = job.data.rooms.map((r, i) => (i === room.index ? { ...r, units: [...r.units, { project_id: projectId, quantity: 1, label: '' }] } : r));
+      await saveClientJob(room.job, job.name, { ...job.data, rooms });
+    } catch {
+      setNotice(t('Your cutting plan is ready, but it was not added to the room. Add it there yourself.'));
+    }
+  };
+
   const handleNewProject = (file: File, cfg: ProcessConfig) => {
     setDesignNotes([]);
     setBusy(t('Uploading your design…'));
@@ -177,6 +196,7 @@ export default function ProjectsView({ user, onSignOut }: Props) {
       try {
         const project = await createProject(file, file.name.replace(/\.[^.]+$/, ''), { ...cfg }, useOffcuts);
         setUseOffcuts(false); // the shelf claim happens on the server for this project only
+        await addToRoom(project.id);
         setActive({ id: project.id, name: project.name });
         setStage('job');
         startPolling(project.id);
@@ -217,6 +237,7 @@ export default function ProjectsView({ user, onSignOut }: Props) {
       try {
         const { project, notes } = await createProjectFromDescription(description, { ...cfg }, useOffcuts);
         setUseOffcuts(false);
+        await addToRoom(project.id);
         setDesignNotes(notes);
         setActive({ id: project.id, name: project.name });
         setStage('job');
@@ -404,7 +425,8 @@ export default function ProjectsView({ user, onSignOut }: Props) {
 
   // --- M4: offcut shelf actions --------------------------------------------
 
-  const startNewProject = () => {
+  const startNewProject = (room: { job: number; index: number; name: string } | null = null) => {
+    roomForPlan.current = room;
     setError(null);
     setUseOffcuts(false);
     setStage('new');
@@ -438,7 +460,7 @@ export default function ProjectsView({ user, onSignOut }: Props) {
     return (
       <main className="page">
         <button type="button" className="btn btn-ghost" onClick={backToList}>
-          <ChevronLeft size={20} /> {t('Your projects')}
+          <ChevronLeft size={20} /> {backLabel}
         </button>
         <UploadView
           onUploadFile={handleNewProject}
@@ -466,7 +488,7 @@ export default function ProjectsView({ user, onSignOut }: Props) {
     return (
       <main className="page page-narrow">
         <button type="button" className="btn btn-ghost" onClick={backToList}>
-          <ChevronLeft size={20} /> {t('Your projects')}
+          <ChevronLeft size={20} /> {backLabel}
         </button>
         <section className="card" style={{ textAlign: 'center', padding: '48px 24px' }}>
           <LoaderCircle size={44} className="spinner" style={{ color: 'var(--primary)' }} />
@@ -485,7 +507,7 @@ export default function ProjectsView({ user, onSignOut }: Props) {
     return (
       <main className="page">
         <button type="button" className="btn btn-ghost" onClick={backToList}>
-          <ChevronLeft size={20} /> {t('Your projects')}
+          <ChevronLeft size={20} /> {backLabel}
         </button>
         <Dashboard
           result={result}
@@ -531,7 +553,7 @@ export default function ProjectsView({ user, onSignOut }: Props) {
     return (
       <main className="page page-narrow">
         <button type="button" className="btn btn-ghost" onClick={backToList}>
-          <ChevronLeft size={20} /> {t('Your projects')}
+          <ChevronLeft size={20} /> {backLabel}
         </button>
         <section className="card">
           <h1>{t('Whole home')}</h1>
@@ -549,7 +571,7 @@ export default function ProjectsView({ user, onSignOut }: Props) {
     <main className="page">
       <div className="page-head row">
         <div>
-          <h1>{t('Your projects')}</h1>
+          <h1>{t(tab === 'jobs' ? 'Your clients' : 'Your cutting plans')}</h1>
           <p className="muted">Signed in as {user.email} · {user.plan} plan</p>
         </div>
         <div className="spacer" />
@@ -557,17 +579,17 @@ export default function ProjectsView({ user, onSignOut }: Props) {
         <button type="button" className="btn btn-ghost" onClick={onSignOut}>
           <LogOut size={18} /> {t('Sign out')}
         </button>
-        <button type="button" className="btn" onClick={() => setStage('linear')}>
+        {tab === 'plans' && <button type="button" className="btn" onClick={() => setStage('linear')}>
           <Ruler size={18} /> {t('Cut lengths')}
-        </button>
-        {projects.some(p => !p.is_home && p.job?.status === 'done') && (
+        </button>}
+        {tab === 'plans' && projects.some(p => !p.is_home && p.job?.status === 'done') && (
           <button type="button" className="btn" onClick={() => { setError(null); setStage('home'); }}>
             <House size={18} /> {t('Whole home')}
           </button>
         )}
-        <button type="button" className="btn btn-primary" onClick={startNewProject}>
-          <Plus size={18} /> {t('New project')}
-        </button>
+        {tab === 'plans' && <button type="button" className="btn btn-primary" onClick={() => startNewProject()}>
+          <Plus size={18} /> {t('New cutting plan')}
+        </button>}
       </div>
 
       {error && <div className="notice notice-danger"><TriangleAlert size={20} /> {error}</div>}
@@ -593,21 +615,24 @@ export default function ProjectsView({ user, onSignOut }: Props) {
         </div>
       )}
 
-      <div className="chips" role="group" aria-label={t('What to show')}>
-        <button type="button" className="chip" aria-pressed={tab === 'plans'} onClick={() => { setTab('plans'); void refreshList(); }}>{t('Cutting plans')}</button>
+      <div className="chips" role="group" aria-label={t('What to show')} style={{ margin: '16px 0' }}>
         <button type="button" className="chip" aria-pressed={tab === 'jobs'} onClick={() => setTab('jobs')}>{t('Client jobs')}</button>
+        <button type="button" className="chip" aria-pressed={tab === 'plans'} onClick={() => { setTab('plans'); void refreshList(); }}>{t('Cutting plans')}{projects.length > 0 && ` (${projects.length})`}</button>
       </div>
 
       {tab === 'jobs' ? (
-        <JobsView projects={projects} openId={openJob} onOpenIdChange={setOpenJob} onOpenProject={p => openDashboard(p.id, p.job)} />
+        <>
+          <JobsView projects={projects} openId={openJob} onOpenIdChange={setOpenJob} onOpenProject={p => openDashboard(p.id, p.job)} onNewPlan={startNewProject} />
+          <BrandCard />
+        </>
       ) : projects.length === 0 && loaded ? (
         <section className="card" style={{ textAlign: 'center', padding: '48px 24px' }}>
           <FolderOpen size={40} style={{ color: 'var(--text-2)' }} />
-          <h2 style={{ marginTop: 12 }}>{t('No projects yet')}</h2>
+          <h2 style={{ marginTop: 12 }}>{t('No cutting plans yet')}</h2>
           <p className="muted">{t('Upload a 3D model to get your first cutting plan.')}</p>
           <button type="button" className="btn btn-primary btn-lg" style={{ marginTop: 16 }}
-                  onClick={startNewProject}>
-            <Plus size={18} /> {t('New project')}
+                  onClick={() => startNewProject()}>
+            <Plus size={18} /> {t('New cutting plan')}
           </button>
         </section>
       ) : projects.length === 0 ? (
@@ -663,7 +688,7 @@ export default function ProjectsView({ user, onSignOut }: Props) {
       )}
 
       {/* ---- Offcut shelf (M4: leftovers from one plan become the next one's free stock) ---- */}
-      {shelf && shelf.count > 0 && (
+      {tab === 'plans' && shelf && shelf.count > 0 && (
         <section className="card keys-panel">
           <div className="row">
             <PackagePlus size={20} style={{ color: 'var(--text-2)' }} />
@@ -696,7 +721,7 @@ export default function ProjectsView({ user, onSignOut }: Props) {
       )}
 
       {/* ---- API keys (programmatic access for CNC shops) ---- */}
-      <section className="card keys-panel">
+      {tab === 'plans' && <section className="card keys-panel">
         <div className="row">
           <KeyRound size={20} style={{ color: 'var(--text-2)' }} />
           <h2 style={{ margin: 0 }}>{t('API keys')}</h2>
@@ -754,7 +779,7 @@ export default function ProjectsView({ user, onSignOut }: Props) {
             </button>
           </div>
         )}
-      </section>
+      </section>}
 
       {/* ---- Account: the user's data is theirs to remove ---- */}
       <section className="card keys-panel">
