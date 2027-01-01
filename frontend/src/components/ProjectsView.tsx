@@ -5,6 +5,8 @@ import {
   LoaderCircle, MailWarning, PackagePlus, Plus, RotateCcw, Share2, Sparkles, Trash2, TriangleAlert, Ruler,
 } from 'lucide-react';
 import UploadView from './UploadView';
+import DesignForm from './DesignForm';
+import { designKey } from '../design';
 import Dashboard from './Dashboard';
 import LinearView from './LinearView';
 import ChatDrawer from './ChatDrawer';
@@ -18,11 +20,11 @@ import StaffJobs from './StaffJobs';
 import { TeamCard } from './Team';
 import BrandCard from './BrandCard';
 import {
-  aiAvailable, artifactDownloadUrl, askAssistant, createApiKey, createHome, leaveTeam, getClientJob, saveClientJob, updateHome, createProject, createProjectFromDescription, deleteAccount, deleteOffcut, deleteProject, updateProjectSettings, friendlyError, getProject,
+  aiAvailable, artifactDownloadUrl, askAssistant, createApiKey, createHome, leaveTeam, getClientJob, saveClientJob, updateHome, createProject, createProjectFromDescription, createProjectFromDesign, changeDesign, deleteAccount, deleteOffcut, deleteProject, updateProjectSettings, friendlyError, getProject,
   listApiKeys, listOffcuts, listProjects, rerunProject, resendVerification, revokeApiKey,
   saveProjectOffcuts, shareProject,
 } from '../api';
-import type { BoardPrice, HomeInfo, HomeUnitInput,
+import type { BoardPrice, DesignInput, SheetSize, HomeInfo, HomeUnitInput,
   FinalizeResult, ProcessConfig, ProcessResult, SaaSApiKey, SaaSApiKeyCreated,
   SaaSJob, SaaSOffcutList, SaaSProject, SaaSUser, PartOverrides, QuoteInput, QuoteTotals, AssistantProposal,
 } from '../types';
@@ -33,7 +35,7 @@ interface Props {
   onSignOut: () => void;
 }
 
-type Stage = 'list' | 'new' | 'home' | 'job' | 'dashboard' | 'linear';
+type Stage = 'list' | 'new' | 'design' | 'home' | 'job' | 'dashboard' | 'linear';
 
 const POLL_MS = 2500;
 const ASSISTANT_SUGGESTIONS = [
@@ -65,6 +67,11 @@ export default function ProjectsView({ user, onSignOut, onUser }: Props) {
   const [quoteTotals, setQuoteTotals] = useState<QuoteTotals | null>(null);
   const [boardPrices, setBoardPrices] = useState<BoardPrice[]>([]);
   const [home, setHome] = useState<HomeInfo | null>(null);
+  /** The open plan's design as saved, and the copy being changed. */
+  const [design, setDesign] = useState<DesignInput | null>(null);
+  const [sheet, setSheet] = useState<SheetSize>({ w: 2440, h: 1220 });
+  const [draft, setDraft] = useState<DesignInput | null>(null);
+  const [checkedDraft, setCheckedDraft] = useState<string | null>(null);
   const [shareUrl, setShareUrl] = useState<string | null>(null);
   const [tab, setTab] = useState<'plans' | 'jobs'>('jobs');
   const [openJob, setOpenJob] = useState<number | null>(null);
@@ -135,6 +142,8 @@ export default function ProjectsView({ user, onSignOut, onUser }: Props) {
       setQuoteTotals(detail.quote_totals ?? null);
       setBoardPrices(detail.board_prices ?? []);
       setHome(detail.home ?? null);
+      setDesign(detail.design ?? null);
+      if (detail.sheet) setSheet(detail.sheet);
       setShareUrl(detail.share_url ?? null);
       setFinalized({
         gated: !!job?.gated,
@@ -248,6 +257,46 @@ export default function ProjectsView({ user, onSignOut, onUser }: Props) {
       } catch (err) {
         // Stay on the form so the description can be corrected.
         setError(friendlyError(err, 'We could not turn that description into parts. Give the height, width and depth in mm.'));
+      } finally {
+        setBusy(null);
+      }
+    })();
+  };
+
+  const handleDesign = (made: DesignInput, cfg: ProcessConfig) => {
+    setBusy(t('Saving your design…'));
+    setError(null);
+    void (async () => {
+      try {
+        const { project, notes } = await createProjectFromDesign(made, cfg, useOffcuts);
+        setUseOffcuts(false);
+        await addToRoom(project.id);
+        setDesignNotes(notes);
+        setActive({ id: project.id, name: project.name });
+        setStage('job');
+        startPolling(project.id);
+      } catch (err) {
+        setError(friendlyError(err, t('We could not save this design. Try again.')));
+      } finally {
+        setBusy(null);
+      }
+    })();
+  };
+
+  const handleChangeDesign = () => {
+    if (!active || !draft) return;
+    setBusy(t('Saving your design…'));
+    setError(null);
+    void (async () => {
+      try {
+        const { notes } = await changeDesign(active.id, draft);
+        setDesignNotes(notes);
+        setResult(null);
+        setFinalized(null);
+        setStage('job');
+        startPolling(active.id);
+      } catch (err) {
+        setError(friendlyError(err, t('We could not save this design. Try again.')));
       } finally {
         setBusy(null);
       }
@@ -468,6 +517,7 @@ export default function ProjectsView({ user, onSignOut, onUser }: Props) {
         <UploadView
           onUploadFile={handleNewProject}
           onDescribe={handleDescribeProject}
+          onDesign={handleDesign}
           error={error}
           busy={!!busy}
           offcutShelf={shelf && shelf.count > 0 ? { count: shelf.count, totalAreaM2: shelf.total_area_m2 } : undefined}
@@ -484,6 +534,33 @@ export default function ProjectsView({ user, onSignOut, onUser }: Props) {
             </div>
           </div>
         )}
+      </main>
+    );
+  }
+
+  if (stage === 'design' && draft && active) {
+    return (
+      <main className="page page-narrow">
+        <button type="button" className="btn btn-ghost back" onClick={() => { setError(null); setStage('dashboard'); }}>
+          <ChevronLeft size={20} /> {t('Back to the cutting plan')}
+        </button>
+        <div className="page-head">
+          <h1>{t('Change the design')}</h1>
+          <p className="lead">{active.name}</p>
+        </div>
+        <div className="stack">
+          <DesignForm value={draft} sheet={sheet} onChange={setDraft} onChecked={setCheckedDraft} />
+          <p className="small muted">{t('The cutting plan is made again with the new sizes. Check your quote afterwards: labour, hardware and front areas stay as you typed them.')}</p>
+          {error && <div className="notice notice-danger" role="alert"><TriangleAlert size={20} /><div>{error}</div></div>}
+        </div>
+        <div className="actionbar">
+          <div className="actionbar-inner">
+            <button type="button" className="btn btn-primary btn-lg" onClick={handleChangeDesign}
+              disabled={!!busy || checkedDraft !== designKey(draft, sheet) || (!!design && designKey(draft, sheet) === designKey(design, sheet))}>
+              {busy ? <LoaderCircle size={20} className="spinner" /> : <Check size={20} />} {t('Make the plan again')}
+            </button>
+          </div>
+        </div>
       </main>
     );
   }
@@ -517,6 +594,7 @@ export default function ProjectsView({ user, onSignOut, onUser }: Props) {
           result={result}
           finalized={finalized}
           designNotes={designNotes}
+          onChangeDesign={design ? () => { setError(null); setDraft(design); setCheckedDraft(null); setStage('design'); window.scrollTo({ top: 0 }); } : undefined}
           boardsPriced={staff || (boardPrices.length > 0 && boardPrices.every(b => b.priced))}
           tools={finalized?.gated ? undefined : (
             <>

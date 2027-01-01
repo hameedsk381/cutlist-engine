@@ -292,7 +292,46 @@ export interface HomeInfo {
   notes: string[];
 }
 
+export type DesignKind = 'wardrobe' | 'base_cabinet' | 'wall_cabinet' | 'tall_unit' | 'loft' | 'bookshelf' | 'cabinet';
+
+/** What the design screen is filled in with. Sizes in mm. */
+export interface DesignInput {
+  kind: DesignKind;
+  width: number;
+  height: number;
+  depth: number;
+  thickness: number;
+  plinth: number;
+  shelves: number;
+  shutters: number;
+  drawers: number;
+  /** Uprights inside the unit. Null lets the server add them where shelves would be too long. */
+  partitions: number | null;
+}
+
+export interface DesignPart {
+  name: string;
+  length: number;
+  width: number;
+  thickness: number;
+  /** x0, y0, z0, x1, y1, z1: across, front to back, up. */
+  box: number[];
+}
+
+export interface DesignPreview {
+  title: string;
+  parts: DesignPart[];
+  notes: string[];
+  /** Names of boards that cannot be cut from one sheet. */
+  too_big: string[];
+}
+
+export interface SheetSize { w: number; h: number }
+
 export interface SaaSProjectDetail extends SaaSProject {
+  /** Set when the unit was made on the design screen, so it can be changed there. */
+  design?: DesignInput | null;
+  sheet?: SheetSize;
   result?: ProcessResult;
   settings?: { overrides: PartOverrides; quote: QuoteInput | null };
   quote_totals?: QuoteTotals | null;

@@ -27,6 +27,8 @@ DEFAULT_PLINTH = {"wardrobe": 75.0}
 SLIDE_CLEARANCE = 13.0     # per side, for side-mounted telescopic drawer channels
 CHANNEL_STEP = 50.0        # channels are sold in 50 mm length steps
 CHANNEL_MAX = 600.0
+STANDARD_SHEET = (2440.0, 1220.0)
+MIN_SKIRTING = 30.0        # a lower strip is not worth cutting
 INTERNAL_DRAWER_HEIGHT = 150.0
 DRAWER_SPACING = 30.0
 
@@ -307,7 +309,34 @@ def validate_spec(spec: FurnitureSpec) -> None:
 # ---------------------------------------------------------------------------
 
 
-def build_parts(spec: FurnitureSpec) -> tuple[list[Part], tuple[str, ...]]:
+def _auto_partitions(inner_width: float) -> int:
+    return max(0, math.ceil(inner_width / MAX_SHELF_SPAN) - 1)
+
+
+def _fits(part_length: float, part_width: float, sheet: tuple[float, float]) -> bool:
+    return max(part_length, part_width) <= max(sheet) and min(part_length, part_width) <= min(sheet)
+
+
+def too_big_for(parts: list[Part], sheet: tuple[float, float]) -> list[Part]:
+    """Boards that cannot be cut from one sheet, whichever way they are turned."""
+    return [p for p in parts if not _fits(p.length, p.width, sheet)]
+
+
+def _back_joints(left: float, right: float, height: float, uprights: list[float], sheet: tuple[float, float]) -> list[float]:
+    """Edges of the back pieces. A back too big for a sheet is joined behind the uprights,
+    where both pieces can be fixed, using as few pieces as possible."""
+    edges, start = [left], left
+    stops = [*uprights, right]
+    for here, following in zip(stops, [*stops[1:], None]):
+        if following is not None and not _fits(following - start, height, sheet):
+            edges.append(here)
+            start = here
+    return [*edges, right]
+
+
+def build_parts(
+    spec: FurnitureSpec, sheet: tuple[float, float] = STANDARD_SHEET,
+) -> tuple[list[Part], tuple[str, ...]]:
     """Apply the carcass rules. Returns the parts and the assumptions made.
 
     Coordinates: x across the width, y from the front (0) to the back, z up.
@@ -329,11 +358,9 @@ def build_parts(spec: FurnitureSpec) -> tuple[list[Part], tuple[str, ...]]:
     add("Top", t, 0, h - t, w - t, d, h)
     if p > 0:
         add("Skirting", t, SHELF_SETBACK, 0, w - t, SHELF_SETBACK + t, p)
-    add("Back", t, d - bt, p + t, w - t, d, h - t)
-
     partitions = spec.partitions
     if partitions is None:
-        partitions = max(0, math.ceil(inner_w / MAX_SHELF_SPAN) - 1)
+        partitions = _auto_partitions(inner_w)
         if partitions:
             notes.append(
                 f"Added {partitions} vertical partition{'s' if partitions > 1 else ''} so no shelf spans more than {MAX_SHELF_SPAN:g} mm."
@@ -346,6 +373,12 @@ def build_parts(spec: FurnitureSpec) -> tuple[list[Part], tuple[str, ...]]:
     for i in range(partitions):
         x = bay_x[i] + bay_w
         add("Partition" if partitions == 1 else f"Partition {i + 1}", x, 0, p + t, x + t, d - bt, h - t)
+
+    edges = _back_joints(t, w - t, inner_h, [x + bay_w + t / 2 for x in bay_x[:-1]], sheet)
+    for i, (x0, x1) in enumerate(zip(edges, edges[1:])):
+        add("Back" if len(edges) == 2 else f"Back {i + 1}", x0, d - bt, p + t, x1, d, h - t)
+    if len(edges) > 2:
+        notes.append(f"The back is in {len(edges) - 1} pieces, joined behind the partitions, because one piece would not fit on a sheet.")
 
     # Drawers go in the first bay. A kitchen base unit with no shutters gets
     # drawer fronts across the whole front; anywhere else they are internal
@@ -487,18 +520,70 @@ def describe_to_model(
 ) -> dict[str, Any]:
     """Description -> {filename, obj, parts, notes, spec}. Raises ValueError on bad input."""
     spec = parse_spec(description, thickness=thickness, llm_extract=llm_extract)
-    parts, notes = build_parts(spec)
+    return model_from_spec(spec)
+
+
+_DESIGN_SIZES = {"width": "width", "height": "height", "depth": "depth", "thickness": "board thickness", "plinth": "skirting"}
+_DESIGN_COUNTS = {"shelves": "shelves", "shutters": "shutters", "drawers": "drawers", "partitions": "partitions"}
+
+
+def spec_from_design(raw: Any) -> FurnitureSpec:
+    """Read the design screen's fields into a spec. Raises ValueError, in plain language.
+
+    Unlike `clean_params`, nothing is dropped quietly: a person chose every value,
+    so a wrong one is reported.
+    """
+    if not isinstance(raw, dict):
+        raise ValueError("The design is not valid.")
+    kind = raw.get("kind")
+    if kind not in KINDS:
+        raise ValueError("Choose what you are designing.")
+    values: dict[str, Any] = {"kind": kind, "plinth": DEFAULT_PLINTH.get(kind, 0.0)}
+    for key, label in _DESIGN_SIZES.items():
+        value = raw.get(key)
+        if value is None:
+            if key in ("width", "height", "depth"):
+                raise ValueError(f"Give the {label} in mm.")
+            continue
+        if isinstance(value, bool) or not isinstance(value, (int, float)) or not math.isfinite(value) or value < 0:
+            raise ValueError(f"The {label} must be a number in mm.")
+        values[key] = float(value)
+    for key, label in _DESIGN_COUNTS.items():
+        value = raw.get(key)
+        if value is None:
+            continue   # no partitions given means the layout rules decide
+        if isinstance(value, bool) or not isinstance(value, (int, float)) or value != value or value < 0 or value != int(value):
+            raise ValueError(f"The number of {label} must be a whole number.")
+        values[key] = int(value)
+    spec = FurnitureSpec(**values)
+    validate_spec(spec)
+    if 0 < spec.plinth < MIN_SKIRTING:
+        raise ValueError(f"Make the skirting at least {MIN_SKIRTING:g} mm, or 0 for none.")
+    sections = (spec.partitions if spec.partitions is not None else _auto_partitions(spec.width - 2 * spec.thickness)) + 1
+    if spec.kind == "base_cabinet" and spec.drawers and not spec.shutters and sections > 1:
+        # One front would cover boxes in the first section only and shut off the others.
+        raise ValueError("Drawers without shutters need one section. Set sections to 1, or make the unit narrower.")
+    return spec
+
+
+def model_from_spec(spec: FurnitureSpec, sheet: tuple[float, float] = STANDARD_SHEET) -> dict[str, Any]:
+    """Spec -> {filename, obj, parts, notes, hardware, spec, too_big}. Raises ValueError when it cannot be built."""
+    parts, notes = build_parts(spec, sheet)
     hardware = hardware_for(parts)
     title = f"{spec.kind.replace('_', ' ').capitalize()} {spec.height:g} x {spec.width:g} x {spec.depth:g}"
     return {
         "filename": re.sub(r"[^a-z0-9]+", "_", title.lower()).strip("_") + ".obj",
         "title": title,
         "obj": to_obj(parts, title),
-        "parts": [{"name": q.name, "length": q.length, "width": q.width, "thickness": q.thickness} for q in parts],
+        "parts": [
+            {"name": q.name, "length": q.length, "width": q.width, "thickness": q.thickness, "box": list(q.box)}
+            for q in parts
+        ],
         "notes": list(notes) + (
             ["Suggested hardware: " + ", ".join(f"{h['quantity']} x {h['item']}" for h in hardware) + "."]
             if hardware else []
         ),
         "hardware": hardware,
+        "too_big": [p.name for p in too_big_for(parts, sheet)],
         "spec": {key: value for key, value in replace(spec, notes=()).__dict__.items() if key != "notes"},
     }

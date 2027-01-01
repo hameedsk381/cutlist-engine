@@ -1,4 +1,4 @@
-import type { AssistantAnswer, BrandProfile, ClientJob, ClientJobData, ClientJobSummary, HomeUnitInput, LinearPlan, MaterialOrder, OrderSettings, PartOverrides, PaymentEntry, PurchaseDraft, Purchases, QuoteInput, SiteItem, SitePhoto, SiteView, StaffJob, StaffPurchases, Team, TeamInviteInfo, TeamRole, VendorCheck, VendorCheckSettings, WorkshopLink } from './types';
+import type { DesignInput, DesignPreview, SheetSize, ProcessConfig, AssistantAnswer, BrandProfile, ClientJob, ClientJobData, ClientJobSummary, HomeUnitInput, LinearPlan, MaterialOrder, OrderSettings, PartOverrides, PaymentEntry, PurchaseDraft, Purchases, QuoteInput, SiteItem, SitePhoto, SiteView, StaffJob, StaffPurchases, Team, TeamInviteInfo, TeamRole, VendorCheck, VendorCheckSettings, WorkshopLink } from './types';
 import axios from 'axios';
 import type {
   ExtractResult, FinalizeResult, ProcessResult, ReviewDecisions,
@@ -226,6 +226,21 @@ export async function createProjectFromDescription(
   if (useOffcuts) fd.append('use_offcuts', 'true');
   const r = await api.post('/api/projects/describe', fd);
   return { project: r.data.project as SaaSProject, notes: (r.data.notes || []) as string[] };
+}
+
+/** Work out every board of a unit being designed. Saves nothing. */
+export async function previewDesign(design: DesignInput, sheet: SheetSize): Promise<DesignPreview> {
+  return (await api.post('/api/tools/design', { design, sheet_width: sheet.w, sheet_height: sheet.h })).data;
+}
+
+export async function createProjectFromDesign(
+  design: DesignInput, config: ProcessConfig, useOffcuts = false,
+): Promise<{ project: SaaSProject; notes: string[] }> {
+  return (await api.post('/api/projects/design', { design, ...config, use_offcuts: useOffcuts })).data;
+}
+
+export async function changeDesign(id: number, design: DesignInput): Promise<{ project: SaaSProject; notes: string[] }> {
+  return (await api.put(`/api/projects/${id}/design`, { design })).data;
 }
 
 export async function createHome(name: string, units: HomeUnitInput[]): Promise<SaaSProject> {

@@ -148,7 +148,8 @@ def test_users_behind_a_proxy_are_counted_separately(monkeypatch):
 def test_content_security_policy_is_sent_and_can_be_relaxed(client, monkeypatch):  # noqa: F811
     policy = client.get("/healthz").headers["content-security-policy"]
     assert "script-src 'self'" in policy and "object-src 'none'" in policy and "frame-ancestors 'self'" in policy
-    assert "unsafe-eval" not in policy and "script-src 'self' 'unsafe-inline'" not in policy
+    # WebAssembly may start (the design screen's 3D engine); running text as script may not.
+    assert "'unsafe-eval'" not in policy and "script-src 'self' 'unsafe-inline'" not in policy
 
     monkeypatch.setenv("CUTLIST_CSP", "report-only")
     watched = client.get("/healthz").headers

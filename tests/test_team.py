@@ -19,6 +19,7 @@ from test_saas import _auth, _described_project, _signup, client, process_claime
 # Every work route staff may use. Adding one is a decision: make sure it returns no money first.
 STAFF_OPEN = {
     ("GET", "/api/tools/ai"), ("POST", "/api/tools/ai/transcribe"), ("POST", "/api/tools/ai/sketch"), ("POST", "/api/tools/linear"),
+    ("POST", "/api/tools/design"), ("POST", "/api/projects/design"), ("PUT", "/api/projects/{project_id}/design"),
     ("POST", "/api/tools/skp/check"), ("POST", "/api/projects/skp"),
     ("GET", "/api/projects"), ("POST", "/api/projects"), ("POST", "/api/projects/describe"), ("POST", "/api/projects/home"),
     ("GET", "/api/projects/{project_id}"), ("PUT", "/api/projects/{project_id}/home"), ("PUT", "/api/projects/{project_id}/settings"),

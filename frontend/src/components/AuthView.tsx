@@ -77,9 +77,9 @@ export default function AuthView({ onAuthed, onTryWithoutAccount }: Props) {
     <main className="page page-auth">
       <div className="auth-hero">
         <span className="brand-mark auth-mark" aria-hidden="true"><LayoutGrid size={28} /></span>
-        <h1>{t('Turning designs into cut lists')}</h1>
+        <h1>{t('Run every job from your 3D design')}</h1>
         <p className="lead">
-          {t('Quote whole interiors, get them approved, and run each job from one place.')}
+          {t('Quotes, client approval, material orders and site work in one place.')}
         </p>
       </div>
 

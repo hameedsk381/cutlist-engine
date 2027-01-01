@@ -119,11 +119,12 @@ app.add_middleware(
 
 
 # What the pages may load. Scripts only from this site (the built app has no inline script);
+# 'wasm-unsafe-eval' lets the 3D engine on the design screen start (WebAssembly only, not eval);
 # styles may be inline because React and the sheet drawings set style attributes; fonts come
 # from Google Fonts. Nothing may embed the site except itself, and no plugins or <base> tricks.
 CONTENT_SECURITY_POLICY = "; ".join([
     "default-src 'self'",
-    "script-src 'self'",
+    "script-src 'self' 'wasm-unsafe-eval'",
     "style-src 'self' 'unsafe-inline' https://fonts.googleapis.com",
     "font-src 'self' https://fonts.gstatic.com",
     "img-src 'self' data: blob:",

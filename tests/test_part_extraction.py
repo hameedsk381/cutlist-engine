@@ -149,7 +149,7 @@ def test_part_longer_than_every_sheet_is_reported_not_fatal(tmp_path):
 
     result = process_triangles(load_model(path), ProcessConfig())
 
-    assert {b.label for b in result.oversize_boards} == {"Bottom", "Top", "Skirting", "Back"}
+    assert {b.label for b in result.oversize_boards} == {"Bottom", "Top", "Skirting"}  # the back is joined behind the uprights
     assert result.material_summary.sheet_count > 0  # the parts that fit are still planned
     assert not any(b in result.boards for b in result.oversize_boards)
     assert any("NOT in the plan" in issue for issue in result.model_fix_report.issues)

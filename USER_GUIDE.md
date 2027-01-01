@@ -51,6 +51,23 @@ Avoid:
 - Curved organic meshes unless they are real panels to cut.
 - Tiny hardware that can be mistaken for micro-parts.
 
+### No 3D model? Design the unit in CutList
+
+On **New cutting plan**, choose **Design it here**.
+
+1. Pick what you are making: wardrobe, kitchen base, wall unit, tall unit, loft or bookshelf.
+2. Set the width, height, depth and skirting in mm, then the shutters, drawers, shelves and sections.
+   **Auto** sections adds an upright wherever a shelf would be longer than 900 mm.
+3. Turn the unit by dragging it. **Look inside** hides the shutters, and tapping a board shows its name and size.
+4. Press **Make cutting plan**. The plan uses exactly the sizes shown.
+
+CutList stops you when a board would not fit on your sheet, and names the board. A back too big for one
+sheet is joined behind an upright. To change a unit later, open its plan and press **Change the design**.
+Check your quote afterwards: labour, hardware and front areas stay as you typed them.
+
+Every shelf is fixed and evenly spaced, and drawers go in the first section. Cutouts and uneven
+sections need a 3D model for now.
+
 ## 4. Quick Upload Workflow
 
 Use the main page for quick extraction and layout review.

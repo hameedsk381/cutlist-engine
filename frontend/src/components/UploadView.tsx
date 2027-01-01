@@ -1,13 +1,17 @@
 import { useEffect, useRef, useState } from 'react';
 import { t } from '../i18n';
 import type { DragEvent } from 'react';
-import { ArrowRight, Camera, Info, Box, ChevronRight, CircleCheck, LoaderCircle, Mic, PenLine, Square, TriangleAlert, Upload, X } from 'lucide-react';
+import { ArrowRight, Camera, Info, Box, ChevronRight, CircleCheck, LoaderCircle, Mic, PenLine, Ruler, Square, TriangleAlert, Upload, X } from 'lucide-react';
 import { friendlyError, readSketch, transcribeSpeech } from '../api';
-import type { ProcessConfig } from '../types';
+import { designKey, startDesign } from '../design';
+import DesignForm from './DesignForm';
+import type { DesignInput, ProcessConfig } from '../types';
 
 interface Props {
   onUploadFile: (file: File, config: ProcessConfig) => void;
   onDescribe: (description: string, config: ProcessConfig) => void;
+  /** Adds the "Design it here" choice. Needs an account, so the no-account page leaves it out. */
+  onDesign?: (design: DesignInput, config: ProcessConfig) => void;
   error: string | null;
   busy: boolean;
   /** M4 offcut shelf — present only in the SaaS flow, when the shelf is non-empty. */
@@ -34,10 +38,12 @@ const EXAMPLES = [
 ];
 
 export default function UploadView({
-  onUploadFile, onDescribe, error, busy,
+  onUploadFile, onDescribe, onDesign, error, busy,
   offcutShelf, useOffcuts = false, onUseOffcutsChange, aiEnabled = false, hidePrice = false }: Props) {
   const fileRef = useRef<HTMLInputElement>(null);
-  const [mode, setMode] = useState<'file' | 'describe'>('file');
+  const [mode, setMode] = useState<'file' | 'describe' | 'design'>('file');
+  const [design, setDesign] = useState<DesignInput>(() => startDesign('wardrobe', 18));
+  const [checkedDesign, setCheckedDesign] = useState<string | null>(null);
   const [file, setFile] = useState<File | null>(null);
   const [fileError, setFileError] = useState<string | null>(null);
   const [description, setDescription] = useState('');
@@ -136,10 +142,12 @@ export default function UploadView({
   };
 
   const num = (v: string) => { const n = parseFloat(v); return Number.isFinite(n) ? n : 0; };
-  const ready = settingsValid && (mode === 'file' ? !!file : description.trim().length >= 10);
+  const unit = { ...design, thickness };
+  const ready = settingsValid && (mode === 'file' ? !!file : mode === 'design' ? checkedDesign === designKey(unit, sheet) : description.trim().length >= 10);
   const submit = () => {
     if (!ready || busy) return;
     if (mode === 'file' && file) onUploadFile(file, config);
+    else if (mode === 'design') onDesign?.(unit, config);
     else onDescribe(description.trim(), config);
   };
 
@@ -151,11 +159,17 @@ export default function UploadView({
       </div>
 
       <div className="stack">
-        <div className="choice-grid" role="group" aria-label="How do you want to add your design?">
+        <div className={`choice-grid ${onDesign ? 'choice-grid-3' : ''}`} role="group" aria-label="How do you want to add your design?">
           <button type="button" className="choice" aria-pressed={mode === 'file'} onClick={() => setMode('file')}>
             <span className="choice-icon"><Box size={24} /></span>
             <span><strong>{t('I have a 3D file')}</strong><span>{t('From SketchUp, Fusion, Blender…')}</span></span>
           </button>
+          {onDesign && (
+            <button type="button" className="choice" aria-pressed={mode === 'design'} onClick={() => setMode('design')}>
+              <span className="choice-icon"><Ruler size={24} /></span>
+              <span><strong>{t('Design it here')}</strong><span>{t('Set the sizes and see it in 3D')}</span></span>
+            </button>
+          )}
           <button type="button" className="choice" aria-pressed={mode === 'describe'} onClick={() => setMode('describe')}>
             <span className="choice-icon"><PenLine size={24} /></span>
             <span><strong>{t('I\'ll describe it')}</strong><span>{t('Type the size, we work out the parts')}</span></span>
@@ -205,6 +219,8 @@ export default function UploadView({
               </div>
             </details>
           </section>
+        ) : mode === 'design' ? (
+          <DesignForm value={unit} sheet={sheet} onChange={setDesign} onChecked={setCheckedDesign} />
         ) : (
           <section className="field" aria-label={t('Description')}>
             <label htmlFor="desc">{t('Describe the furniture')}</label>
@@ -348,10 +364,10 @@ export default function UploadView({
       <div className="actionbar">
         <div className="actionbar-inner">
           <span className="muted small">
-            {ready ? 'Next: check the parts we found.' : mode === 'file' ? 'Choose a 3D file to continue.' : 'Describe the furniture to continue.'}
+            {ready ? (mode === 'design' ? t('Next: your cutting plan and quote.') : 'Next: check the parts we found.') : mode === 'file' ? 'Choose a 3D file to continue.' : mode === 'design' ? t('Set sizes that work to continue.') : 'Describe the furniture to continue.'}
           </span>
           <button type="button" className="btn btn-primary btn-lg" disabled={!ready || busy} onClick={submit}>
-            {mode === 'file' ? 'Find the parts' : 'Make cutting plan'} <ArrowRight size={22} />
+            {mode === 'file' ? t('Find the parts') : t('Make cutting plan')} <ArrowRight size={22} />
           </button>
         </div>
       </div>

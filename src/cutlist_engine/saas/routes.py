@@ -416,6 +416,8 @@ def _project_payload(project: Project, db: Session, include_result: bool = False
     config = json.loads(project.config_json or "{}")
     payload["is_home"] = "home" in config
     if include_result:
+        payload["design"] = config.get("design")
+        payload["sheet"] = {"w": config.get("sheet_width"), "h": config.get("sheet_height")}
         payload["share_url"] = f"/share/{project.share_token}" if project.share_token else None
         payload["settings"] = {"overrides": config.get("overrides") or {}, "quote": config.get("quote")}
         if job is not None and job.status == "done" and job.result_json:
@@ -505,9 +507,11 @@ def _create_project_from_content(
     sheet_width: float, sheet_height: float, thickness: float, kerf: float,
     min_part_length: float, min_part_width: float, min_confidence: float,
     sheet_cost: float, currency: str, use_offcuts: bool,
-    user: User, db: Session, staff: bool = False,
+    user: User, db: Session, staff: bool = False, design: dict | None = None,
 ) -> dict:
-    """Validate a model file, store it as a new project and queue its job."""
+    """Validate a model file, store it as a new project and queue its job.
+
+    `design` is what the design screen was filled in with, kept so it can be opened again."""
     if staff:
         sheet_cost = _firm_sheet_cost(user, sheet_width, sheet_height, currency, db)
     _validate_config(sheet_width, sheet_height, thickness, kerf,
@@ -556,6 +560,7 @@ def _create_project_from_content(
             "sheet_cost": sheet_cost,
             "sheet_prices": _last_sheet_prices(user, sheet_width, sheet_height, currency, db),
             "currency": currency,
+            **({"design": design} if design else {}),
         }),
     )
     db.add(project)
@@ -662,6 +667,82 @@ def create_project_from_description(
     created["notes"] = model["notes"]
     created["parts"] = model["parts"]
     return created
+
+
+def _design_number(payload: dict, key: str, default: float) -> float:
+    value = payload.get(key, default)
+    if isinstance(value, bool) or not isinstance(value, (int, float)) or not 0 < value < 1e9:
+        raise HTTPException(422, f"These values must be positive: {key}")
+    return float(value)
+
+
+def _designed_model(raw, sheet: tuple[float, float], preview: bool = False) -> dict:
+    """The model for what the design screen was filled in with. Every size is worked out here,
+    never taken from the 3D view in the browser."""
+    from ..furniture import model_from_spec, spec_from_design
+
+    try:
+        model = model_from_spec(spec_from_design(raw), sheet)
+    except ValueError as exc:
+        raise HTTPException(422, str(exc)) from exc
+    if model["too_big"] and not preview:
+        raise HTTPException(422, f"{model['too_big'][0]} is too big for a {sheet[0]:g} x {sheet[1]:g} mm sheet. Make the unit smaller, or as two units.")
+    return model
+
+
+@router.post("/api/tools/design")
+def preview_design(payload: dict, user: User = Depends(get_member_firm)):
+    """Work out every board of a unit as it is being designed. Saves nothing."""
+    sheet = (_design_number(payload, "sheet_width", 2440.0), _design_number(payload, "sheet_height", 1220.0))
+    model = _designed_model(payload.get("design"), sheet, preview=True)
+    return {key: model[key] for key in ("title", "parts", "notes", "hardware", "spec", "too_big")}
+
+
+@router.post("/api/projects/design", status_code=201)
+def create_project_from_design(
+    payload: dict, user: User = Depends(get_member_firm), staff: bool = Depends(is_staff), db: Session = Depends(get_db),
+):
+    """Create a project from the design screen: {"design": {...}, "name"?, sheet settings as for an upload}."""
+    sheet = (_design_number(payload, "sheet_width", 2440.0), _design_number(payload, "sheet_height", 1220.0))
+    model = _designed_model(payload.get("design"), sheet)
+    return _create_project_from_content(
+        model["filename"], model["obj"].encode("utf-8"), str(payload.get("name") or "").strip()[:255] or model["title"],
+        *sheet, model["spec"]["thickness"], _design_number(payload, "kerf", 3.0),
+        10.0, 10.0, 0.6,   # every board was asked for, so a narrow one is not noise
+        _design_number(payload, "sheet_cost", 3500.0), str(payload.get("currency") or "INR")[:8], payload.get("use_offcuts") is True, user, db, staff,
+        design=model["spec"],
+    ) | {"notes": model["notes"]}
+
+
+@router.put("/api/projects/{project_id}/design")
+def change_design(
+    project_id: int, payload: dict,
+    user: User = Depends(get_member_firm), staff: bool = Depends(is_staff), db: Session = Depends(get_db),
+):
+    """Change a unit made on the design screen and plan it again."""
+    project = _owned_project(project_id, user, db)
+    config = json.loads(project.config_json or "{}")
+    if "design" not in config:
+        raise HTTPException(409, "This plan was not made on the design screen.")
+    model = _designed_model(payload.get("design"), (config["sheet_width"], config["sheet_height"]))
+    if model["spec"]["thickness"] != config["material_thickness"]:
+        # The sheet price belongs to the old thickness.
+        raise HTTPException(422, "To use another board thickness, make a new cutting plan.")
+    if any(job.status in {"queued", "processing"} for job in project.jobs):
+        raise HTTPException(409, "This plan is still being made. Wait for it to finish, then change the design.")
+    sheet = (config["sheet_width"], config["sheet_height"])
+    if project.name == _designed_model(config["design"], sheet, preview=True)["title"]:
+        project.name = model["title"]   # named by its size, not by the designer
+    config["design"] = model["spec"]
+    old_path = project.model_path
+    project.model_path = str(save_model(project.id, model["filename"], model["obj"].encode("utf-8")))
+    if old_path and old_path != project.model_path:
+        Path(old_path).unlink(missing_ok=True)
+    project.original_filename = model["filename"]
+    project.config_json = json.dumps(config)
+    db.commit()
+    job = enqueue(project.id)
+    return {"project": _project_payload(project, db, staff=staff), "job_id": job.id, "notes": model["notes"]}
 
 
 @router.post("/api/projects/home", status_code=201)

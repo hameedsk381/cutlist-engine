@@ -6,31 +6,31 @@ interface Props {
 }
 
 const STEPS = [
-  { title: 'Bring your design', body: 'Export your 3D model from SketchUp, or just describe the unit and its sizes.' },
-  { title: 'Quote the whole job', body: 'CutList works out the carpentry. You add ceilings, painting and your fee, room by room.' },
+  { title: 'Design it here, or bring your 3D model', body: 'Set the sizes and see the unit in 3D, or upload the model you made in SketchUp.' },
+  { title: 'Quote from real boards', body: 'CutList counts the boards and prices them at your rates. You add ceilings, painting and your fee, room by room.' },
   { title: 'Run it from one page', body: 'Approval, payments, orders, site photos and the plan for your carpenter stay together.' },
 ];
 
 const FEATURES = [
   {
-    icon: Receipt, title: 'One quote for the whole home',
-    body: 'Carpentry from your 3D model and all other work, with your logo, GST and terms. Send a link or a PDF.',
+    icon: Receipt, title: 'Quote without guessing',
+    body: 'Your carpentry cost comes from the boards in your model, not a thumb rule. See it per sq ft of front too.',
   },
   {
-    icon: CircleCheck, title: 'A clear yes from your client',
-    body: 'They approve a fixed version on their phone. Anything added later shows up as a priced extra to approve.',
+    icon: ShoppingCart, title: "Don't overpay for material",
+    body: "Know the boards, laminate, tape and hardware the job needs. Check your vendor's quantities against that before you pay.",
+  },
+  {
+    icon: CircleCheck, title: 'Look like a bigger firm',
+    body: 'One quote for the whole home, with your logo, GST and terms. Your client approves it on their phone, and any extras too.',
   },
   {
     icon: IndianRupee, title: 'Know who owes you',
     body: 'Set payment stages, record what comes in and goes out, and see what each job really leaves you.',
   },
   {
-    icon: ShoppingCart, title: 'Order the right material',
-    body: "Boards, laminate, tape and hardware counted from your design. Check a vendor's quantities before you pay.",
-  },
-  {
     icon: Hammer, title: 'Hand over without confusion',
-    body: 'Your carpenter gets a link with the cutting plan, part sizes and labels, and no prices. Old printouts are easy to spot.',
+    body: 'Your carpenter gets a link with the cutting plan, part sizes and labels. Neither they nor your staff see prices.',
   },
   {
     icon: Camera, title: 'Show the work on site',
@@ -42,9 +42,9 @@ export default function LandingView({ onOpenApp }: Props) {
   return (
     <main className="landing">
       <section className="landing-hero">
-        <h1>{t('Quote, approve and run your interior jobs in one place')}</h1>
+        <h1>{t('Your 3D design already knows what the furniture costs')}</h1>
         <p className="lead">
-          {t('For freelance interior designers and small firms. Turn your 3D design into a full quote, get it approved, and take it through to handover.')}
+          {t('For freelance interior designers and small firms. Turn your design into a client quote, a material order and a cutting plan. Then run approval, payments and site work from the same place.')}
         </p>
         <div className="row" style={{ justifyContent: 'center', marginTop: 24 }}>
           <button type="button" className="btn btn-primary btn-lg" onClick={onOpenApp}>

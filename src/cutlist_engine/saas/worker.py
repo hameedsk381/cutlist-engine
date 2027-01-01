@@ -41,7 +41,7 @@ def run_job(project: Project) -> dict:
     """Process a project's model and write all artifacts. Returns job payload."""
     config_kwargs = json.loads(project.config_json or "{}")
     home = config_kwargs.pop("home", None)
-    for key in ("quote", "order", "vendor_check"):  # about buying and pricing, not engine settings
+    for key in ("quote", "order", "vendor_check", "design"):  # about buying, pricing and the design screen, not engine settings
         config_kwargs.pop(key, None)
     config = ProcessConfig(**config_kwargs)
 

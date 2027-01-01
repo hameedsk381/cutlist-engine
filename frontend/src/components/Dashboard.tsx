@@ -2,7 +2,7 @@ import { useMemo, useState } from 'react';
 import { t, tf } from '../i18n';
 import type { ReactNode } from 'react';
 import ReactMarkdown from 'react-markdown';
-import {
+import { PenLine,
   ArrowLeft, ChevronRight, CircleCheck, Cpu, Download, FileText, Lightbulb, Printer, Tag, TriangleAlert,
 } from 'lucide-react';
 import SheetLayout from './SheetLayout';
@@ -16,6 +16,8 @@ interface Props {
   result: ProcessResult;
   finalized: FinalizeResult | null;
   designNotes?: string[];
+  /** Opens the design screen again, for a unit that was made there. */
+  onChangeDesign?: () => void;
   /** Extra cards (edge banding, quote) shown above the downloads. */
   tools?: ReactNode;
   /** True once every board thickness in the plan has its own price. */
@@ -39,7 +41,7 @@ function plain(issue: string, boardsPriced: boolean): string | null {
   return issue;
 }
 
-export default function Dashboard({ result, finalized, designNotes = [], tools, boardsPriced = false, onBackToParts, onForce, error }: Props) {
+export default function Dashboard({ result, finalized, designNotes = [], onChangeDesign, tools, boardsPriced = false, onBackToParts, onForce, error }: Props) {
   const [sheetIndex, setSheetIndexRaw] = useState(0);
   const [showCuts, setShowCuts] = useState(false);
   const [activeCut, setActiveCut] = useState<number | null>(null);
@@ -144,6 +146,7 @@ export default function Dashboard({ result, finalized, designNotes = [], tools, 
           </p>
         </div>
         <div className="row no-print">
+          {onChangeDesign && <button type="button" className="btn" onClick={onChangeDesign}><PenLine size={20} /> {t('Change the design')}</button>}
           {onBackToParts && <button type="button" className="btn" onClick={onBackToParts}><ArrowLeft size={20} /> {t('Change parts')}</button>}
           <button type="button" className="btn btn-primary" onClick={() => window.print()}><Printer size={20} /> {t('Print plan')}</button>
         </div>

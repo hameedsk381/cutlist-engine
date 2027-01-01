@@ -1,13 +1,35 @@
-# CAD-to-Cutlist Engine
+# CutList
 
-Production-grade plywood cutting plans from 3D furniture models.
+**Run an interior job from quote to handover, using numbers taken from your own 3D design.**
 
-Take a SketchUp / Fusion / Rhino / Blender export, get back: a deduped cutlist,
-nested sheet layouts, CNC-ready DXFs, printable shop-floor labels, cost
-breakdown, sheet-size comparison, grain-aware nesting, and a model-quality
-gate that refuses to ship a bad cutlist.
+CutList is a web app for freelance interior designers and small interior firms
+in India. Design a cabinet by its sizes, or upload the 3D model you already have.
+It counts the boards, prices them at your rates, and turns them into a client
+quote, a material order and a cutting plan.
 
-## What you get per run
+- **Quote without guessing:** the carpentry cost comes from the boards in the
+  model, also shown per sq ft of front. Ceilings, painting, other work and your
+  fee are added by hand, room by room.
+- **Don't overpay for material:** boards, laminate, tape and hardware are
+  counted from the design, and a vendor's quantities can be checked against them.
+- **Look like a bigger firm:** a branded quote for the whole home, which the
+  client approves on their phone, extras included.
+- **Run the job:** payments, purchases, site tasks, snags and photos for each
+  client.
+- **Share without prices:** the carpenter's link and staff sign-ins never show
+  an amount.
+
+It works with boards and panels, so it covers furniture, not room layouts,
+freehand 3D modelling or rendering.
+
+## The cutting-plan engine
+
+The same repository holds the engine behind the app. It also runs on its own
+from the command line: give it a SketchUp / Fusion / Rhino / Blender export and
+it returns a grouped cut list, grain-aware sheet layouts, DXF files, labels and
+costs. If the model is not good enough to cut from, it stops and says what to fix.
+
+Each run writes:
 
 - `report.json` - extraction, waste, sheet, strategy, model-fix, per-material data
 - `cutlist.csv` - parts with material, finished size, cut size, edge band, grain
@@ -212,6 +234,21 @@ project (both take an API key). The menu also exports OBJ and runs the CLI.
 The server half is tested (`tests/test_skp.py`); **the Ruby has not been run in
 SketchUp.** See `sketchup_plugin/README.md`.
 
+## Design a unit in the web app
+
+**Design it here** on the new-plan screen builds a wardrobe, kitchen base, wall
+unit, tall unit, loft or bookshelf from sizes and counts, with a live 3D view.
+
+- **Sizes come from the server.** `POST /api/tools/design` applies the carcass
+  rules in `furniture.py`; `POST /api/projects/design` plans from those same
+  sizes, and `PUT /api/projects/{id}/design` changes the unit and plans again.
+- **The 3D view is for looking and checking.** [Sculta](https://github.com/wrong-nebula/sculta)
+  (MIT, pinned to 0.6.0) builds the solids in the browser as WebAssembly and
+  reports boards that run into each other; three.js (MIT) shows them. If either
+  cannot start, the sizes and the plan still work.
+- The Content-Security-Policy needs `'wasm-unsafe-eval'` in `script-src`. If you
+  set your own policy in `CUTLIST_CSP`, add it there too.
+
 ## Describe it instead of drawing it
 
 `POST /api/describe` (and `POST /api/projects/describe` for signed-in users and
@@ -313,7 +350,7 @@ Fusion exports; that is the most valuable test you can add.
 python -m pytest
 ```
 
-46 tests cover extraction, nesting, kerf, grain, slivers, confidence gate,
+The tests cover the web app and the engine: extraction, nesting, kerf, grain, slivers, confidence gate,
 overrides, edge banding, multi-material, review, cut sequence, DXF and labels.
 
 ## User guide
