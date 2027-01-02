@@ -65,8 +65,31 @@ CutList stops you when a board would not fit on your sheet, and names the board.
 sheet is joined behind an upright. To change a unit later, open its plan and press **Change the design**.
 Check your quote afterwards: labour, hardware and front areas stay as you typed them.
 
-Every shelf is fixed and evenly spaced, and drawers go in the first section. Cutouts and uneven
-sections need a 3D model for now.
+**Different sections.** Press **Arrange each section** to give every section its own width, drawers and
+shelves. Leave a width empty to share what is left. **Set shelf heights** places each shelf, measured from
+the top of the bottom board to the underside of the shelf. **Arrange them for me** goes back to even sections.
+
+**Plan it from the clothes (wardrobes).** Set the outside size, then say how many long clothes, shirts and
+sarees on hangers have to fit, how much is folded and how many drawers you want. CutList sets the sections,
+rails, shelves and drawers, and says how many pieces do not fit. Everything can be changed afterwards. If AI
+is switched on you can paste what your client said instead; it only fills in the numbers, and lists what to
+ask when something is missing. Check the numbers before you plan.
+
+**Designer check.** While you change a wardrobe, CutList points out rails that are too low, too high or too
+long, shelves that are too close or may sag, and shutters that are too wide. It is advice: you can still make the
+cutting plan. The rules and where each one comes from are in `docs/DESIGN_RULES.md`. They come from published
+guides and have not been approved by a practising designer yet.
+
+**Cutouts.** Press **Add a cutout**, or tap a board and press **Cut a hole**. Choose a rectangle or a round
+hole and give its distance from two edges of the board, to the nearest side of the hole. A distance of 0
+makes a notch. Take the cut-out size of a sink or hob from its manual. CutList refuses a cutout that leaves
+less than 10 mm of board at an edge or between two holes.
+
+Cutouts are in the DXF and G-code files. For a workshop that cuts by hand, the plan and the workshop link
+list each one with its distances, measured on the finished board as it stands in the unit, seen from the front.
+If a board has a different laminate on each face, check which face is up before a machine cuts it.
+
+Shelves are fixed, not adjustable, and shutters are always equal widths across the whole front.
 
 ## 4. Quick Upload Workflow
 

@@ -38,14 +38,16 @@ function partPath(part: SheetPart): string {
   const ys = contour.map(p => p[1]);
   const minX = Math.min(...xs), minY = Math.min(...ys);
   const cw = Math.max(...xs) - minX, ch = Math.max(...ys) - minY;
-  const direct = Math.abs(cw - part.length) < 2 && Math.abs(ch - part.width) < 2;
-  const turned = Math.abs(ch - part.length) < 2 && Math.abs(cw - part.width) < 2;
-  if (!direct && !turned) return rect;
+  // The outline is the finished board, so it is bigger than the cut size by the edge tape.
+  const straightOff = Math.max(Math.abs(cw - part.length), Math.abs(ch - part.width));
+  const turnedOff = Math.max(Math.abs(ch - part.length), Math.abs(cw - part.width));
+  if (Math.min(straightOff, turnedOff) > 12) return rect;
+  const direct = straightOff <= turnedOff;
 
-  const place = ([px, py]: [number, number]): [number, number] =>
-    direct
-      ? [part.x + (px - minX), part.y + (py - minY)]
-      : [part.x + (ch - (py - minY)), part.y + (px - minX)];
+  const place = ([px, py]: [number, number]): [number, number] => {
+    const [x, y] = direct ? [px - minX, py - minY] : [ch - (py - minY), px - minX];
+    return [part.x + Math.min(x, part.length), part.y + Math.min(y, part.width)];
+  };
   const loop = (pts: [number, number][]) =>
     pts.map(place).map(([x, y], i) => `${i ? 'L' : 'M'}${x.toFixed(1)} ${y.toFixed(1)}`).join(' ') + ' Z';
   return [loop(contour), ...(part.holes || []).map(loop)].join(' ');

@@ -253,6 +253,8 @@ def suggested_hardware(summary: dict) -> list[dict[str, Any]]:
     for depth, count in sorted(sides.items()):
         if count >= 2:
             items.append({"item": "Drawer channels (pairs)", "detail": f"{depth} mm", "quantity": count // 2})
+    for length, count in sorted(Counter(round(r) for r in summary.get("rails") or []).items()):
+        items.append({"item": "Hanging rail", "detail": f"{length} mm", "quantity": count})
     return items
 
 

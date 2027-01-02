@@ -317,6 +317,21 @@ def plan_home(units: list[dict[str, Any]], config: ProcessConfig) -> ProcessResu
     return plan_boards(boards, report, config)
 
 
+def carry_cutouts(units: list[dict[str, Any]], summary: dict[str, Any]) -> None:
+    """Keep where the cutouts go on the home's copies of each unit's boards, and the rails to buy."""
+    found = {
+        prefix + board["id"]: board["cutouts"]
+        for unit in units for prefix, _ in _copies(unit)
+        for board in unit["summary"].get("boards") or [] if board.get("cutouts")
+    }
+    for board in summary.get("boards") or []:
+        if board["id"] in found:
+            board["cutouts"] = found[board["id"]]
+    rails = [length for unit in units for _ in range(unit["quantity"]) for length in unit["summary"].get("rails") or []]
+    if rails:
+        summary["rails"] = rails
+
+
 def home_summary(units: list[dict[str, Any]], summary: dict[str, Any]) -> dict[str, Any]:
     """What the home's plan was made from, and how many sheets the units would need apart."""
     def bought(plan: dict[str, Any]) -> list[dict[str, Any]]:

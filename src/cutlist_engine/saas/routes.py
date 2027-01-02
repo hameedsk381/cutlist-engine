@@ -695,7 +695,24 @@ def preview_design(payload: dict, user: User = Depends(get_member_firm)):
     """Work out every board of a unit as it is being designed. Saves nothing."""
     sheet = (_design_number(payload, "sheet_width", 2440.0), _design_number(payload, "sheet_height", 1220.0))
     model = _designed_model(payload.get("design"), sheet, preview=True)
-    return {key: model[key] for key in ("title", "parts", "notes", "hardware", "spec", "too_big")}
+    return {
+        **{key: model[key] for key in ("title", "parts", "notes", "hardware", "spec", "too_big", "sections", "rails")},
+        "advice": _design_advice(model["spec"]),
+    }
+
+
+def _design_advice(spec: dict) -> list[dict] | None:
+    """What the designer skill for this kind of unit would change. None when there is no skill for it yet."""
+    from ..furniture import spec_from_design
+    from ..skills import wardrobe
+
+    if spec["kind"] != "wardrobe":
+        return None
+    reasons = {rule.id: {"why": rule.why, "source": rule.source} for rule in wardrobe.RULES.values()}
+    return [
+        {"rule": f.rule, "level": f.level, "text": f.text, "values": f.values, **reasons.get(f.rule, {"why": "", "source": ""})}
+        for f in wardrobe.review(spec_from_design(spec))
+    ]
 
 
 @router.post("/api/projects/design", status_code=201)

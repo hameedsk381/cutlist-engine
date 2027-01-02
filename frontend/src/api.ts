@@ -1,4 +1,4 @@
-import type { DesignInput, DesignPreview, SheetSize, ProcessConfig, AssistantAnswer, BrandProfile, ClientJob, ClientJobData, ClientJobSummary, HomeUnitInput, LinearPlan, MaterialOrder, OrderSettings, PartOverrides, PaymentEntry, PurchaseDraft, Purchases, QuoteInput, SiteItem, SitePhoto, SiteView, StaffJob, StaffPurchases, Team, TeamInviteInfo, TeamRole, VendorCheck, VendorCheckSettings, WorkshopLink } from './types';
+import type { WardrobeBrief, WardrobePlan, DesignInput, DesignPreview, SheetSize, ProcessConfig, AssistantAnswer, BrandProfile, ClientJob, ClientJobData, ClientJobSummary, HomeUnitInput, LinearPlan, MaterialOrder, OrderSettings, PartOverrides, PaymentEntry, PurchaseDraft, Purchases, QuoteInput, SiteItem, SitePhoto, SiteView, StaffJob, StaffPurchases, Team, TeamInviteInfo, TeamRole, VendorCheck, VendorCheckSettings, WorkshopLink } from './types';
 import axios from 'axios';
 import type {
   ExtractResult, FinalizeResult, ProcessResult, ReviewDecisions,
@@ -231,6 +231,18 @@ export async function createProjectFromDescription(
 /** Work out every board of a unit being designed. Saves nothing. */
 export async function previewDesign(design: DesignInput, sheet: SheetSize): Promise<DesignPreview> {
   return (await api.post('/api/tools/design', { design, sheet_width: sheet.w, sheet_height: sheet.h })).data;
+}
+
+/** The wardrobe skill. No AI is involved: the server plans from its own rules. */
+export async function planWardrobe(brief: WardrobeBrief & { width: number; height: number; depth: number; thickness: number }): Promise<WardrobePlan> {
+  return (await api.post('/api/tools/skills/wardrobe/plan', brief)).data;
+}
+
+/** AI notes down what a client said, and lists what still has to be asked. */
+export async function readWardrobeBrief(
+  words: string,
+): Promise<{ brief: Partial<WardrobeBrief> & { width?: number; height?: number; depth?: number }; ask: string[] }> {
+  return (await api.post('/api/tools/skills/wardrobe/brief', { words })).data;
 }
 
 export async function createProjectFromDesign(

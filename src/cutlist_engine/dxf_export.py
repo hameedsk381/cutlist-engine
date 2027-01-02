@@ -192,7 +192,6 @@ def _board_polygon_in_sheet(board: Board, part) -> list[tuple[float, float]] | N
     contour = board.contour
     if not contour or len(contour) < 3:
         return None
-    # Treat the polygon as already axis-aligned to (length x width) at origin.
     return _local_polygon_in_sheet([(p.x, p.y) for p in contour], board, part)
 
 
@@ -204,14 +203,34 @@ def _board_holes_in_sheet(board: Board, part) -> list[list[tuple[float, float]]]
     ]
 
 
+def _cut_outline(points: list[tuple[float, float]], board: Board) -> list[tuple[float, float]]:
+    """A board's outline (or one of its holes) as it is cut: length along x, tape taken off.
+
+    The outline is measured on the finished board in whichever direction its face was
+    read, so a board that lies flat in the model can have its length along y.
+    """
+    length, width = board.finished_length or board.length, board.finished_width or board.width
+    xs, ys = [p.x for p in board.contour], [p.y for p in board.contour]
+    if not xs:
+        return points
+    x0, y0, size_x, size_y = min(xs), min(ys), max(xs) - min(xs), max(ys) - min(ys)
+    points = [(x - x0, y - y0) for x, y in points]
+    if abs(size_x - length) + abs(size_y - width) > abs(size_x - width) + abs(size_y - length):
+        points = [(y, size_x - x) for x, y in points]   # turned, not mirrored
+    if board.finished_length or board.finished_width:
+        top, right, bottom, left = board.edge_band
+        points = [
+            (min(max(x, bottom), length - top) - bottom, min(max(y, left), width - right) - left) for x, y in points
+        ]
+    return points
+
+
 def _local_polygon_in_sheet(points: list[tuple[float, float]], board: Board, part) -> list[tuple[float, float]]:
-    pts = points
+    pts = _cut_outline(points, board)
     if part.rotation == 90:
         # Rotate 90 deg CCW around origin: (x, y) -> (-y, x); then translate
         # by (board.width, 0) so the rotated bbox sits in the first quadrant.
-        rotated = [(-y, x) for x, y in pts]
-        max_neg_x = -min(x for x, _ in rotated)
-        pts = [(x + max_neg_x, y) for x, y in rotated]
+        pts = [(board.width - y, x) for x, y in pts]
     return [(part.x + x, part.y + y) for x, y in pts]
 
 

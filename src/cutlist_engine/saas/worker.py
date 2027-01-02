@@ -25,7 +25,7 @@ from ..outputs import (
 from ..parsers import load_model
 from ..pipeline import ProcessConfig, process_triangles
 from . import queue
-from .home import home_problems, home_summary, load_units, plan_home
+from .home import carry_cutouts, home_problems, home_summary, load_units, plan_home
 from .db import SessionLocal
 from .models import Job, OffcutStock, Project
 from .serialize import serialize_result
@@ -37,11 +37,29 @@ logging.basicConfig(level=logging.INFO, format="%(asctime)s %(levelname)s %(mess
 POLL_INTERVAL_SECONDS = 2.0
 
 
+def add_design_facts(summary: dict, design: dict, config: ProcessConfig) -> None:
+    """Write on each board where its cutouts go, for a workshop that marks them by hand,
+    and list the hanging rails to buy."""
+    from ..cutouts import describe
+    from ..furniture import build_parts, rails_of, spec_from_design
+
+    rails = [rail["length"] for rail in rails_of(spec_from_design(design))]
+    if rails:
+        summary["rails"] = rails   # hardware, so no board stands for it
+    parts, _ = build_parts(spec_from_design(design), (config.sheet_width, config.sheet_height))
+    found = {part.name: describe(part.box, part.cutouts) for part in parts if part.cutouts}
+    for board in summary["boards"]:
+        for name in board.get("source_objects") or []:
+            if name in found:
+                board["cutouts"] = found[name]
+
+
 def run_job(project: Project) -> dict:
     """Process a project's model and write all artifacts. Returns job payload."""
     config_kwargs = json.loads(project.config_json or "{}")
     home = config_kwargs.pop("home", None)
-    for key in ("quote", "order", "vendor_check", "design"):  # about buying, pricing and the design screen, not engine settings
+    design = config_kwargs.pop("design", None)
+    for key in ("quote", "order", "vendor_check"):  # about buying and pricing, not engine settings
         config_kwargs.pop(key, None)
     config = ProcessConfig(**config_kwargs)
 
@@ -98,7 +116,10 @@ def run_job(project: Project) -> dict:
                     artifacts.append({"name": f"gcode/{p.name}", "path": f"artifacts/gcode/{p.name}"})
 
     summary = serialize_result(result)
+    if design:
+        add_design_facts(summary, design, config)
     if units:
+        carry_cutouts(units, summary)
         summary["home"] = home_summary(units, summary)
         summary["model_problems"] = home_problems(units, summary["model_problems"])
     try:

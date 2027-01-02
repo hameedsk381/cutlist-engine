@@ -15,6 +15,8 @@ export interface Board {
   contour: [number, number][];
   holes: [number, number][][];
   is_rectangular?: boolean;
+  /** Where to mark each cutout by hand. Only on units made on the design screen. */
+  cutouts?: { shape: 'rect' | 'round'; width: number; height: number; from: ['left' | 'front' | 'bottom', number][] }[];
 }
 
 export interface SheetPart {
@@ -307,6 +309,55 @@ export interface DesignInput {
   drawers: number;
   /** Uprights inside the unit. Null lets the server add them where shelves would be too long. */
   partitions: number | null;
+  /** Each section set by hand. Empty: shelves, drawers and partitions above decide. */
+  sections?: DesignSection[];
+  cutouts?: DesignCutout[];
+}
+
+export interface DesignSection {
+  /** Null shares the width that is left. */
+  width: number | null;
+  drawers: number;
+  shelves: number;
+  /** Underside of each shelf above the bottom board. Null spaces them evenly. */
+  heights: number[] | null;
+  /** Height of each hanging rail, measured the same way. */
+  rails?: number[];
+}
+
+/** One thing a designer would change. `text` is a template filled from `values`. */
+export interface DesignAdvice {
+  rule: string;
+  level: 'fix' | 'consider';
+  text: string;
+  values: Record<string, number>;
+  why: string;
+  source: string;
+}
+
+export interface WardrobeBrief {
+  long: number;
+  short: number;
+  sarees: number;
+  folded: 'none' | 'some' | 'lots';
+  drawers: number;
+}
+
+export interface WardrobePlan {
+  design: DesignInput;
+  holds: { long: number; short: number };
+  short_of: { long: number; short: number };
+  used_rules: { id: string; value: number; unit: string; says: string; why: string; source: string; confirmed: boolean }[];
+}
+
+/** A hole or notch, measured from two edges of one board. */
+export interface DesignCutout {
+  board: string;
+  shape: 'rect' | 'round';
+  width: number;
+  height: number;
+  left: number;
+  bottom: number;
 }
 
 export interface DesignPart {
@@ -316,6 +367,10 @@ export interface DesignPart {
   thickness: number;
   /** x0, y0, z0, x1, y1, z1: across, front to back, up. */
   box: number[];
+  /** Size of the flat face, along the two edges cutouts are measured from. */
+  face: [number, number];
+  edges: [string, string];
+  holes: { shape: 'rect' | 'round'; box: number[] }[];
 }
 
 export interface DesignPreview {
@@ -324,6 +379,10 @@ export interface DesignPreview {
   notes: string[];
   /** Names of boards that cannot be cut from one sheet. */
   too_big: string[];
+  sections: DesignSection[];
+  rails: { length: number; start: [number, number, number] }[];
+  /** Null when there is no designer skill for this kind of unit yet. */
+  advice: DesignAdvice[] | null;
 }
 
 export interface SheetSize { w: number; h: number }

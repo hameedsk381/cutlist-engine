@@ -134,6 +134,7 @@ export default function Dashboard({ result, finalized, designNotes = [], onChang
   const find = (name: string) => artifacts.find(a => a.name === name);
   const dxf = artifacts.filter(a => a.name.startsWith('dxf/'));
   const gcode = artifacts.filter(a => a.name.startsWith('gcode/'));
+  const shaped = result.boards.filter(b => b.cutouts?.length);
   const totalParts = result.cutlist.reduce((n, c) => n + c.quantity, 0);
 
   return (
@@ -198,6 +199,26 @@ export default function Dashboard({ result, finalized, designNotes = [], onChang
             <div className="stat-sub">{t('shown hatched in green')}</div>
           </div>
         </section>
+
+        {shaped.length > 0 && (
+          <section className="card stack" aria-label={t('Cutouts')}>
+            <h2>{t('Cutouts')}</h2>
+            <ul className="cutout-list">
+              {shaped.map(b => (
+                <li key={b.id}>
+                  <strong>#{numbers[b.id]} {names[b.id]}</strong>
+                  {b.cutouts?.map((c, i) => (
+                    <span key={i} className="num">
+                      {c.shape === 'round' ? tf('Round hole, {w} mm across', { w: c.width }) : tf('{w} × {h} mm', { w: c.width, h: c.height })}
+                      {': '}{c.from.map(([edge, d]) => tf(`{d} mm from the ${edge}`, { d })).join(', ')}
+                    </span>
+                  ))}
+                </li>
+              ))}
+            </ul>
+            <p className="small muted">{t('Measured on the finished board, as it stands in the unit seen from the front. The workshop link shows this too.')}</p>
+          </section>
+        )}
 
         <div className="result-grid">
           <div className="stack">

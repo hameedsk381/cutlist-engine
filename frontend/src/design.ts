@@ -1,4 +1,4 @@
-import type { DesignInput, DesignKind, SheetSize } from './types';
+import type { DesignCutout, DesignInput, DesignKind, DesignPart, SheetSize } from './types';
 
 /** What each kind of unit starts as. Sizes are common Indian ones and are meant to be changed. */
 export const DESIGN_KINDS: { kind: DesignKind; label: string; start: Omit<DesignInput, 'kind' | 'thickness'> }[] = [
@@ -17,5 +17,17 @@ export function startDesign(kind: DesignKind, thickness: number): DesignInput {
 
 /** Two designs with the same key are the same boards. */
 export function designKey(d: DesignInput, sheet: SheetSize): string {
-  return JSON.stringify([sheet.w, sheet.h, d.kind, d.width, d.height, d.depth, d.thickness, d.plinth, d.shelves, d.shutters, d.drawers, d.partitions]);
+  return JSON.stringify([sheet.w, sheet.h, d.kind, d.width, d.height, d.depth, d.thickness, d.plinth, d.shelves, d.shutters, d.drawers, d.partitions,
+    (d.sections ?? []).map(s => [s.width, s.drawers, s.shelves, s.heights, s.rails ?? []]),
+    (d.cutouts ?? []).map(c => [c.board, c.shape, c.width, c.height, c.left, c.bottom])]);
+}
+
+/** A cutout in the middle of a board, for the designer to size and move. */
+export function newCutout(part: DesignPart): DesignCutout {
+  const width = Math.max(10, Math.min(400, Math.round(part.face[0] / 2)));
+  const height = Math.max(10, Math.min(300, Math.round(part.face[1] / 2)));
+  return {
+    board: part.name, shape: 'rect', width, height,
+    left: Math.round((part.face[0] - width) / 2), bottom: Math.round((part.face[1] - height) / 2),
+  };
 }

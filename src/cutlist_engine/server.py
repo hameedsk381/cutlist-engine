@@ -71,6 +71,7 @@ from .saas.purchase_routes import router as saas_purchase_router
 from .saas.site_routes import router as saas_site_router
 from .saas.team_routes import router as saas_team_router
 from .saas.skp_routes import router as saas_skp_router
+from .saas.skill_routes import router as saas_skill_router
 from .outputs import (
     write_cutlist_csv,
     write_json_report,
@@ -175,6 +176,7 @@ app.include_router(saas_purchase_router)
 app.include_router(saas_site_router)
 app.include_router(saas_team_router)
 app.include_router(saas_skp_router)
+app.include_router(saas_skill_router)
 
 FRONTEND_DIR = Path(
     os.environ.get(

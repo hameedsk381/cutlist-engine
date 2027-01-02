@@ -549,7 +549,7 @@ export default function ProjectsView({ user, onSignOut, onUser }: Props) {
           <p className="lead">{active.name}</p>
         </div>
         <div className="stack">
-          <DesignForm value={draft} sheet={sheet} onChange={setDraft} onChecked={setCheckedDraft} />
+          <DesignForm value={draft} sheet={sheet} aiEnabled={aiOn} onChange={setDraft} onChecked={setCheckedDraft} />
           <p className="small muted">{t('The cutting plan is made again with the new sizes. Check your quote afterwards: labour, hardware and front areas stay as you typed them.')}</p>
           {error && <div className="notice notice-danger" role="alert"><TriangleAlert size={20} /><div>{error}</div></div>}
         </div>

@@ -9,10 +9,11 @@ import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js';
 import { LoaderCircle } from 'lucide-react';
 import { t, tf } from '../i18n';
 import { buildModel, isFront } from '../sculta';
-import type { DesignPart } from '../types';
+import type { DesignPart, DesignPreview } from '../types';
 
 interface Props {
   parts: DesignPart[];
+  rails: DesignPreview['rails'];
   showFronts: boolean;
   selected: number | null;
   onSelect: (index: number | null) => void;
@@ -74,7 +75,7 @@ function paint(stage: Stage, parts: DesignPart[], showFronts: boolean, selected:
 }
 
 /** The unit in 3D: drag to turn it, pinch or scroll to zoom, tap a board to see which it is. */
-export default function DesignViewer({ parts, showFronts, selected, onSelect }: Props) {
+export default function DesignViewer({ parts, rails, showFronts, selected, onSelect }: Props) {
   const holder = useRef<HTMLDivElement>(null);
   const stageRef = useRef<Stage | null>(null);
   const select = useRef(onSelect);
@@ -157,7 +158,7 @@ export default function DesignViewer({ parts, showFronts, selected, onSelect }: 
     let stale = false;
     void (async () => {
       try {
-        const model = await buildModel(parts);
+        const model = await buildModel(parts, rails);
         const gltf = await new GLTFLoader().parseAsync(model.glb, '');
         const stage = stageRef.current;
         if (stale) return;
@@ -186,7 +187,7 @@ export default function DesignViewer({ parts, showFronts, selected, onSelect }: 
       }
     })();
     return () => { stale = true; };
-  }, [parts]);
+  }, [parts, rails]);
 
   useEffect(() => {
     if (stageRef.current) paint(stageRef.current, parts, showFronts, selected);

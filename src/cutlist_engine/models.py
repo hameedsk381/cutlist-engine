@@ -139,6 +139,24 @@ class Board:
                 tuple((round(point.x / tolerance), round(point.y / tolerance)) for point in hole)
                 for hole in self.holes
             ),
+            self._shape_key(tolerance),
+        )
+
+    def _shape_key(self, tolerance: float) -> tuple:
+        """Empty for a plain rectangle. Otherwise the outline, the same whichever way round or
+        over the board lies, so a notched board is never counted as a plain one of its size."""
+        if len(self.contour) <= 4:
+            return ()
+        xs, ys = [p.x for p in self.contour], [p.y for p in self.contour]
+        x0, x1, y0, y1 = min(xs), max(xs), min(ys), max(ys)
+        points = [(p.x - x0, p.y - y0) for p in self.contour]
+        if x1 - x0 < y1 - y0:
+            points = [(y, x) for x, y in points]
+        across, up = max(x1 - x0, y1 - y0), min(x1 - x0, y1 - y0)
+        return min(
+            tuple(sorted({(round(fx(x) / tolerance), round(fy(y) / tolerance)) for x, y in points}))
+            for fx in (lambda v: v, lambda v: across - v)
+            for fy in (lambda v: v, lambda v: up - v)
         )
 
 

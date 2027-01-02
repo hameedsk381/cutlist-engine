@@ -220,7 +220,7 @@ export default function UploadView({
             </details>
           </section>
         ) : mode === 'design' ? (
-          <DesignForm value={unit} sheet={sheet} onChange={setDesign} onChecked={setCheckedDesign} />
+          <DesignForm value={unit} sheet={sheet} aiEnabled={aiEnabled} onChange={setDesign} onChecked={setCheckedDesign} />
         ) : (
           <section className="field" aria-label={t('Description')}>
             <label htmlFor="desc">{t('Describe the furniture')}</label>

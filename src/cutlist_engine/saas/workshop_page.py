@@ -18,7 +18,7 @@ _HINDI = {
     "Check your printout. If it does not say version {n}, it is old: throw it away.":
         "अपना प्रिंट जाँचें। अगर उस पर वर्शन {n} नहीं लिखा है तो वह पुराना है, उसे फेंक दें।",
     "Note from the designer": "डिज़ाइनर का नोट", "What this job needs": "इस काम में क्या लगेगा",
-    "Board": "बोर्ड", "Laminate": "लैमिनेट", "Edge tape": "किनारे की टेप", "Hardware": "हार्डवेयर",
+    "Board": "बोर्ड", "Laminate": "लैमिनेट", "Edge tape": "किनारे की टेप", "Hardware": "हार्डवेयर", "Hanging rail": "हैंगिंग रॉड",
     "not confirmed by the designer": "डिज़ाइनर ने पक्का नहीं किया है",
     "Files": "फ़ाइलें", "Part labels": "पार्ट के लेबल", "Parts list (CSV)": "पार्ट की लिस्ट (CSV)",
     "Machine drawings (DXF)": "मशीन ड्रॉइंग (DXF)", "G-code (test with an air cut first)": "G-code (पहले हवा में चलाकर जाँचें)",
@@ -35,6 +35,11 @@ _HINDI = {
     "all 4 edges": "चारों किनारे", "both long edges": "दोनों लंबे किनारे", "one long edge": "एक लंबा किनारा", "see the label": "लेबल देखें",
     "Not a plain rectangle: cut this size first, then shape it from the machine drawing.":
         "सीधा आयत नहीं है: पहले इस साइज़ में काटें, फिर मशीन ड्रॉइंग से आकार दें।",
+    "Not a plain rectangle: cut this size first, then mark and make these cutouts.":
+        "सीधा आयत नहीं है: पहले इस साइज़ में काटें, फिर ये कटआउट निशान लगाकर काटें।",
+    "Cut out {w} × {h} mm": "{w} × {h} मिमी काटकर निकालें", "Round hole, {w} mm across": "गोल छेद, {w} मिमी चौड़ा",
+    "{d} mm from the left": "बाएँ से {d} मिमी", "{d} mm from the front": "सामने से {d} मिमी", "{d} mm from the bottom": "नीचे से {d} मिमी",
+    "Measure on the finished board, as it stands in the unit seen from the front.": "तैयार बोर्ड पर नापें, जैसे वह यूनिट में सामने से दिखता है।",
     "STOP: do not cut yet": "रुकें: अभी न काटें",
     "The designer is changing this plan. Open this link again later.": "डिज़ाइनर यह प्लान बदल रहे हैं। यह लिंक थोड़ी देर बाद फिर खोलें।",
     "This plan is not ready to cut. Ask the designer.": "यह प्लान कटाई के लिए तैयार नहीं है। डिज़ाइनर से पूछें।",
@@ -154,6 +159,18 @@ def _is_shaped(board: dict[str, Any]) -> bool:
     return len(contour) != 4 or len(xs) != 2 or len(ys) != 2
 
 
+def _cutouts(board: dict[str, Any], t) -> str:
+    lines = []
+    for c in board["cutouts"]:
+        size = t("Round hole, {w} mm across", w=_mm(c["width"])) if c["shape"] == "round" else t("Cut out {w} × {h} mm", w=_mm(c["width"]), h=_mm(c["height"]))
+        where = ", ".join(t(f"{{d}} mm from the {edge}", d=_mm(d)) for edge, d in c["from"] if edge in ("left", "front", "bottom"))
+        lines.append(f'<div class="do"><strong>{size}</strong>: {where}</div>')
+    return (
+        f'<div class="do">{t("Not a plain rectangle: cut this size first, then mark and make these cutouts.")}</div>{"".join(lines)}'
+        f'<div class="do muted">{t("Measure on the finished board, as it stands in the unit seen from the front.")}</div>'
+    )
+
+
 def _drawing(sheet: dict[str, Any], boards: dict[str, Any], numbers: dict[str, int]) -> str:
     width, height = sheet["width"], sheet["height"]
     pad = max(width, height) * 0.03
@@ -268,7 +285,9 @@ def render_workshop_page(
                 (t("Grain"), t("along the length") if board.get("grain_locked") else ""),
             ]
             extra = "".join(f'<div class="do">{label}: <strong>{value}</strong></div>' for label, value in details if value)
-            if _is_shaped(board):
+            if board.get("cutouts"):
+                extra += _cutouts(board, t)
+            elif _is_shaped(board):
                 extra += f'<div class="do">{t("Not a plain rectangle: cut this size first, then shape it from the machine drawing.")}</div>'
             rows.append(
                 f'<tr><td class="no">#{numbers.get(part["board_id"], "?")}</td>'
