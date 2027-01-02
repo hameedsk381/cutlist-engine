@@ -1,7 +1,7 @@
 [project]
 name = "cutlist-engine"
 version = "0.1.0"
-description = "CAD-to-cutlist MVP engine for extracting plywood boards and nesting sheet layouts."
+description = "Boardline — interior quotes, material orders, and cutting-plan engine from 3D cabinet models."
 requires-python = ">=3.11"
 dependencies = [
     "fastapi>=0.100.0",

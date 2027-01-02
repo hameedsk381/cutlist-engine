@@ -1,4 +1,4 @@
-import type { WardrobeBrief, WardrobePlan, DesignInput, DesignPreview, SheetSize, ProcessConfig, AssistantAnswer, BrandProfile, ClientJob, ClientJobData, ClientJobSummary, HomeUnitInput, LinearPlan, MaterialOrder, OrderSettings, PartOverrides, PaymentEntry, PurchaseDraft, Purchases, QuoteInput, SiteItem, SitePhoto, SiteView, StaffJob, StaffPurchases, Team, TeamInviteInfo, TeamRole, VendorCheck, VendorCheckSettings, WorkshopLink } from './types';
+import type { Design, KitchenBrief, KitchenPlan, WardrobeBrief, WardrobePlan, DesignPreview, SheetSize, ProcessConfig, AssistantAnswer, BrandProfile, ClientJob, ClientJobData, ClientJobSummary, HomeUnitInput, LinearPlan, MaterialOrder, OrderSettings, PartOverrides, PaymentEntry, PurchaseDraft, Purchases, QuoteInput, SiteItem, SitePhoto, SiteView, StaffJob, StaffPurchases, Team, TeamInviteInfo, TeamRole, VendorCheck, VendorCheckSettings, WorkshopLink } from './types';
 import axios from 'axios';
 import type {
   ExtractResult, FinalizeResult, ProcessResult, ReviewDecisions,
@@ -153,7 +153,7 @@ export function friendlyError(error: unknown, fallback: string): string {
   const detail = err?.response?.data?.detail;
   if (typeof detail === 'string' && detail) return detail;
   if (err?.code === 'ERR_NETWORK' || (err?.response?.status ?? 0) >= 502) {
-    return 'Cannot reach the CutList server. Check that it is running, then try again.';
+    return 'Cannot reach the Boardline server. Check that it is running, then try again.';
   }
   if (err?.response?.status === 413) return 'That file is too large to upload.';
   return fallback;
@@ -229,7 +229,7 @@ export async function createProjectFromDescription(
 }
 
 /** Work out every board of a unit being designed. Saves nothing. */
-export async function previewDesign(design: DesignInput, sheet: SheetSize): Promise<DesignPreview> {
+export async function previewDesign(design: Design, sheet: SheetSize): Promise<DesignPreview> {
   return (await api.post('/api/tools/design', { design, sheet_width: sheet.w, sheet_height: sheet.h })).data;
 }
 
@@ -245,13 +245,22 @@ export async function readWardrobeBrief(
   return (await api.post('/api/tools/skills/wardrobe/brief', { words })).data;
 }
 
+/** The kitchen skill. No AI is involved here either. */
+export async function planKitchen(brief: KitchenBrief & { thickness: number }): Promise<KitchenPlan> {
+  return (await api.post('/api/tools/skills/kitchen/plan', brief)).data;
+}
+
+export async function readKitchenBrief(words: string): Promise<{ brief: Partial<KitchenBrief>; ask: string[] }> {
+  return (await api.post('/api/tools/skills/kitchen/brief', { words })).data;
+}
+
 export async function createProjectFromDesign(
-  design: DesignInput, config: ProcessConfig, useOffcuts = false,
+  design: Design, config: ProcessConfig, useOffcuts = false,
 ): Promise<{ project: SaaSProject; notes: string[] }> {
   return (await api.post('/api/projects/design', { design, ...config, use_offcuts: useOffcuts })).data;
 }
 
-export async function changeDesign(id: number, design: DesignInput): Promise<{ project: SaaSProject; notes: string[] }> {
+export async function changeDesign(id: number, design: Design): Promise<{ project: SaaSProject; notes: string[] }> {
   return (await api.put(`/api/projects/${id}/design`, { design })).data;
 }
 

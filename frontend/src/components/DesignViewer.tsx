@@ -14,6 +14,9 @@ import type { DesignPart, DesignPreview } from '../types';
 interface Props {
   parts: DesignPart[];
   rails: DesignPreview['rails'];
+  props?: DesignPreview['props'];
+  /** Where to look from, as x, up, towards you. */
+  view?: [number, number, number];
   showFronts: boolean;
   selected: number | null;
   onSelect: (index: number | null) => void;
@@ -44,19 +47,36 @@ function disposeModel(stage: Stage) {
   stage.boards.clear();
 }
 
-function frame(stage: Stage) {
+/** How near the camera can stand with every corner still in the picture. A kitchen is wide and
+ * mostly empty in the middle, so keeping a ball around it in view would leave it tiny. */
+function closest(box: Box3, middle: Vector3, towards: Vector3, half: number, across: number): number {
+  const right = new Vector3(0, 1, 0).cross(towards).normalize();
+  const up = towards.clone().cross(right);
+  let least = 0;
+  for (const x of [box.min.x, box.max.x]) for (const y of [box.min.y, box.max.y]) for (const z of [box.min.z, box.max.z]) {
+    const corner = new Vector3(x, y, z).sub(middle);
+    least = Math.max(least, corner.dot(towards) + Math.max(Math.abs(corner.dot(right)) / Math.tan(across), Math.abs(corner.dot(up)) / Math.tan(half)));
+  }
+  return least;
+}
+
+const USUAL_VIEW: [number, number, number] = [0.62, 0.38, 1];
+
+function frame(stage: Stage, view: [number, number, number]) {
   if (!stage.model) return;
   const box = new Box3().setFromObject(stage.model);
   const size = box.getSize(new Vector3());
-  const key = [size.x, size.y, size.z].map(v => v.toFixed(3)).join();
+  const key = [size.x, size.y, size.z, ...view].map(v => v.toFixed(3)).join();
   if (key === stage.framed) return;
   stage.framed = key;
   const middle = box.getCenter(new Vector3());
   const radius = size.length() / 2;
   const half = (stage.camera.fov * Math.PI) / 360;
   const across = Math.atan(Math.tan(half) * stage.camera.aspect);
-  const distance = (radius / Math.sin(Math.min(half, across))) * 1.02;
-  stage.camera.position.copy(middle).addScaledVector(new Vector3(0.62, 0.38, 1).normalize(), distance);
+  const towards = new Vector3(...view).normalize();
+  const around = (radius / Math.sin(Math.min(half, across))) * 1.02;
+  const distance = view === USUAL_VIEW ? around : Math.min(around, closest(box, middle, towards, half, across) * 1.06);
+  stage.camera.position.copy(middle).addScaledVector(towards, distance);
   stage.camera.near = distance / 50;
   stage.camera.far = distance * 10;
   stage.camera.updateProjectionMatrix();
@@ -75,7 +95,7 @@ function paint(stage: Stage, parts: DesignPart[], showFronts: boolean, selected:
 }
 
 /** The unit in 3D: drag to turn it, pinch or scroll to zoom, tap a board to see which it is. */
-export default function DesignViewer({ parts, rails, showFronts, selected, onSelect }: Props) {
+export default function DesignViewer({ parts, rails, props, view = USUAL_VIEW, showFronts, selected, onSelect }: Props) {
   const holder = useRef<HTMLDivElement>(null);
   const stageRef = useRef<Stage | null>(null);
   const select = useRef(onSelect);
@@ -83,7 +103,9 @@ export default function DesignViewer({ parts, rails, showFronts, selected, onSel
   const [clashes, setClashes] = useState<[string, string][]>([]);
   const [built, setBuilt] = useState(0);
 
-  useEffect(() => { select.current = onSelect; }, [onSelect]);
+  const looking = useRef(view);
+
+  useEffect(() => { select.current = onSelect; looking.current = view; }, [onSelect, view]);
 
   useEffect(() => {
     const el = holder.current;
@@ -122,7 +144,7 @@ export default function DesignViewer({ parts, rails, showFronts, selected, onSel
       camera.aspect = w / h;
       camera.updateProjectionMatrix();
       stage.framed = '';
-      frame(stage);
+      frame(stage, looking.current);
       draw();
     });
     resize.observe(el);
@@ -158,7 +180,7 @@ export default function DesignViewer({ parts, rails, showFronts, selected, onSel
     let stale = false;
     void (async () => {
       try {
-        const model = await buildModel(parts, rails);
+        const model = await buildModel(parts, rails, props);
         const gltf = await new GLTFLoader().parseAsync(model.glb, '');
         const stage = stageRef.current;
         if (stale) return;
@@ -176,7 +198,7 @@ export default function DesignViewer({ parts, rails, showFronts, selected, onSel
           stage.boards.set(index, mesh);
         }
         stage.scene.add(gltf.scene);
-        frame(stage);
+        frame(stage, looking.current);
         setClashes(model.clashes);
         setBuilt(n => n + 1);
         setState('ready');
@@ -187,7 +209,7 @@ export default function DesignViewer({ parts, rails, showFronts, selected, onSel
       }
     })();
     return () => { stale = true; };
-  }, [parts, rails]);
+  }, [parts, rails, props]);
 
   useEffect(() => {
     if (stageRef.current) paint(stageRef.current, parts, showFronts, selected);

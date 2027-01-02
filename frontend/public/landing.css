@@ -1,4 +1,4 @@
-/* CutList landing page CSS: only what sits inside visuals and section heights.
+/* Boardline landing page CSS: only what sits inside visuals and section heights.
    All tokens, grid, nav, footer, buttons and typography come from /assets/system.css,
    /assets/layout/layout.css, /assets/ui/cards.css and /assets/motion/motion.css. */
 
@@ -154,7 +154,7 @@ header.nav .nav__menu { z-index: 60; }
 .cl-chip__val { font-weight: 500; font-family: var(--font-mono); font-size: max(13px, 2.3cqw); color: #1f3038; }
 .cl-chip__ok { color: #0d7480; font-weight: 500; font-size: max(13px, 1.8cqw); }
 
-/* --- Section 2: App frame (CutList workspace big across .wrap) --- */
+/* --- Section 2: App frame (Boardline workspace big across .wrap) --- */
 .cl-app {
   display: grid;
   grid-template-columns: 220px minmax(0, 1fr);

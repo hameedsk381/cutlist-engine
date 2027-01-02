@@ -24,7 +24,7 @@ import {
   listApiKeys, listOffcuts, listProjects, rerunProject, resendVerification, revokeApiKey,
   saveProjectOffcuts, shareProject,
 } from '../api';
-import type { BoardPrice, DesignInput, SheetSize, HomeInfo, HomeUnitInput,
+import type { BoardPrice, Design, SheetSize, HomeInfo, HomeUnitInput,
   FinalizeResult, ProcessConfig, ProcessResult, SaaSApiKey, SaaSApiKeyCreated,
   SaaSJob, SaaSOffcutList, SaaSProject, SaaSUser, PartOverrides, QuoteInput, QuoteTotals, AssistantProposal,
 } from '../types';
@@ -68,9 +68,9 @@ export default function ProjectsView({ user, onSignOut, onUser }: Props) {
   const [boardPrices, setBoardPrices] = useState<BoardPrice[]>([]);
   const [home, setHome] = useState<HomeInfo | null>(null);
   /** The open plan's design as saved, and the copy being changed. */
-  const [design, setDesign] = useState<DesignInput | null>(null);
+  const [design, setDesign] = useState<Design | null>(null);
   const [sheet, setSheet] = useState<SheetSize>({ w: 2440, h: 1220 });
-  const [draft, setDraft] = useState<DesignInput | null>(null);
+  const [draft, setDraft] = useState<Design | null>(null);
   const [checkedDraft, setCheckedDraft] = useState<string | null>(null);
   const [shareUrl, setShareUrl] = useState<string | null>(null);
   const [tab, setTab] = useState<'plans' | 'jobs'>('jobs');
@@ -263,7 +263,7 @@ export default function ProjectsView({ user, onSignOut, onUser }: Props) {
     })();
   };
 
-  const handleDesign = (made: DesignInput, cfg: ProcessConfig) => {
+  const handleDesign = (made: Design, cfg: ProcessConfig) => {
     setBusy(t('Saving your design…'));
     setError(null);
     void (async () => {
@@ -831,7 +831,7 @@ export default function ProjectsView({ user, onSignOut, onUser }: Props) {
               </div>
             )}
             {apiKeys.length === 0 && !newKey ? (
-              <p className="muted small">{t('No keys yet. A key lets scripts and CNC software call the CutList API without your password.')}</p>
+              <p className="muted small">{t('No keys yet. A key lets scripts and CNC software call the Boardline API without your password.')}</p>
             ) : (
               <table className="keys-table">
                 <thead>

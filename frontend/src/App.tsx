@@ -182,7 +182,7 @@ export default function App() {
           <div className="topbar-inner">
             <div className="brand">
               <span className="brand-mark" aria-hidden="true"><LayoutGrid size={16} /></span>
-              <span className="brand-name hide-sm">CutList</span>
+              <span className="brand-name hide-sm">Boardline</span>
               <span className="brand-sep hide-sm" aria-hidden="true">/</span>
               <span className="brand-who truncate">{user.firm ?? user.email}</span>
             </div>
@@ -235,7 +235,7 @@ export default function App() {
         <div className="topbar-inner">
           <div className="brand">
             <span className="brand-mark" aria-hidden="true"><LayoutGrid size={20} /></span>
-            <span className="brand-name">CutList</span>
+            <span className="brand-name">Boardline</span>
           </div>
 
           <nav className="stepper" aria-label={t('Progress')}>

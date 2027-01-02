@@ -174,8 +174,12 @@ export interface ProcessResult {
   /** Overall x, y, z size in mm. Missing on plans made before it was measured. */
   model_size?: [number, number, number] | null;
   /** Only on a whole home: what the plan was made from. */
-  home?: { units: { name: string; quantity: number; model_size: [number, number, number] | null }[] };
+  home?: { units: { name: string; quantity: number; model_size: [number, number, number] | null; fronts?: UnitFront[] }[] };
+  /** Only on a kitchen: its front areas, which its outer size does not give. */
+  fronts?: UnitFront[];
 }
+
+export interface UnitFront { name: string; width: number; height: number }
 
 export interface ReviewDecisions {
   [boardId: string]: {
@@ -347,7 +351,69 @@ export interface WardrobePlan {
   design: DesignInput;
   holds: { long: number; short: number };
   short_of: { long: number; short: number };
-  used_rules: { id: string; value: number; unit: string; says: string; why: string; source: string; confirmed: boolean }[];
+  used_rules: PlannerRule[];
+}
+
+export type WallName = 'left' | 'back' | 'right';
+
+/** What the kitchen planner asks. Distances along a wall run from its left end as you face it. */
+export interface KitchenBrief {
+  walls: Partial<Record<WallName, number>>;
+  /** Between two facing walls. Ignored when there is a back wall. */
+  room_width: number;
+  ceiling: number;
+  /** Floor to the cook's bent elbow, when it was measured. */
+  elbow: number | null;
+  sink: number;
+  hob: number;
+  chimney: number;
+  /** 0 when the fridge stands elsewhere. */
+  fridge: number;
+  dishwasher: boolean;
+  tall: number;
+  drawer_units: number;
+  wall_units: boolean;
+  cooks: number;
+  sink_at: { wall: WallName; at: number } | null;
+  hob_at: { wall: WallName; at: number } | null;
+  window: { wall: WallName; at: number; width: number } | null;
+}
+
+export interface KitchenUnit {
+  name: string;
+  role: 'base' | 'corner' | 'sink' | 'hob' | 'wall' | 'wall_corner' | 'tall';
+  wall: WallName;
+  at: number;
+  width: number;
+  height: number;
+  shutters: number;
+  drawers: number;
+  shelves: number;
+}
+
+/** A planned kitchen. The server made it, and only the cabinets' fronts and shelves are changed here. */
+export interface KitchenDesign {
+  kind: 'kitchen';
+  thickness: number;
+  walls: Partial<Record<WallName, number>>;
+  counter?: number;
+  units: KitchenUnit[];
+  brief: KitchenBrief | null;
+}
+
+export type Design = DesignInput | KitchenDesign;
+
+export interface PlannerRule { id: string; value: number; unit: string; says: string; why: string; source: string; confirmed: boolean }
+
+export interface KitchenPlan { design: KitchenDesign; used_rules: PlannerRule[] }
+
+/** Seen from above, in mm from the top left corner of the room. Boxes are x, y, width, depth. */
+export interface FloorPlanData {
+  width: number;
+  depth: number;
+  walls: { wall: WallName; length: number; box: number[] }[];
+  items: { name: string; role: string; width: number; box: number[] }[];
+  window: number[] | null;
 }
 
 /** A hole or notch, measured from two edges of one board. */
@@ -383,13 +449,17 @@ export interface DesignPreview {
   rails: { length: number; start: [number, number, number] }[];
   /** Null when there is no designer skill for this kind of unit yet. */
   advice: DesignAdvice[] | null;
+  /** Only for a kitchen: the counter top and appliances, which are shown but never cut. */
+  props?: { what: string; box: number[] }[];
+  counter_length?: number;
+  floor_plan?: FloorPlanData;
 }
 
 export interface SheetSize { w: number; h: number }
 
 export interface SaaSProjectDetail extends SaaSProject {
   /** Set when the unit was made on the design screen, so it can be changed there. */
-  design?: DesignInput | null;
+  design?: Design | null;
   sheet?: SheetSize;
   result?: ProcessResult;
   settings?: { overrides: PartOverrides; quote: QuoteInput | null };

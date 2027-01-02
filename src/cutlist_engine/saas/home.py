@@ -342,7 +342,8 @@ def home_summary(units: list[dict[str, Any]], summary: dict[str, Any]) -> dict[s
     return {
         "units": [
             {"project_id": u["project_id"], "name": u["name"], "quantity": u["quantity"], "job_id": u["job_id"],
-             "parts": len(u["summary"].get("boards") or []), "model_size": u["summary"].get("model_size")}
+             "parts": len(u["summary"].get("boards") or []), "model_size": u["summary"].get("model_size"),
+             **({"fronts": u["summary"]["fronts"]} if u["summary"].get("fronts") else {})}
             for u in units
         ],
         # Sheets of different sizes cannot be compared by counting them.

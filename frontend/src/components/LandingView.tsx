@@ -43,7 +43,7 @@ const FAQS = [
     a: 'Yes. Every cutting plan generates layered DXF files and kerf-compensated RS-274 G-code for GRBL, Mach3, LinuxCNC, Fanuc, Haas and Acorn.',
   },
   {
-    q: 'CutList scope and limits',
+    q: 'Boardline scope and limits',
     a: 'It works with boards and panels only. It does not handle room layouts, freehand 3D modelling or photoreal rendering.',
   },
   {
@@ -54,9 +54,9 @@ const FAQS = [
 
 const WORKFLOW_SPEC = JSON.stringify({
   layout: 'lanes',
-  alt: 'A 3D cabinet model enters CutList and outputs a client quote, material order, carpenter plan and CNC files.',
+  alt: 'A 3D cabinet model enters Boardline and outputs a client quote, material order, carpenter plan and CNC files.',
   input: { label: '3D model', icon: 'ui:box', sub: 'OBJ / DAE / DXF' },
-  core: { label: 'CutList', icon: 'text:C' },
+  core: { label: 'Boardline', icon: 'text:B' },
   lanes: [
     { label: 'Client quote', icon: 'ui:receipt', done: true, sub: 'GST & phone link' },
     { label: 'Material order', icon: 'ui:shopping-cart', done: true, sub: 'Boards & tape' },
@@ -97,8 +97,8 @@ export default function LandingView({ onOpenApp }: Props) {
         <div className="wrap nav__bar">
           <a className="skip-link" href="#top">{t('Skip to content')}</a>
           <a className="nav__logo" href="#top">
-            <span className="mark mark--initial" aria-hidden="true">C</span>
-            CutList
+            <span className="mark mark--initial" aria-hidden="true">B</span>
+            Boardline
           </a>
           <nav className="nav__links" aria-label={t('Main')}>
             <div className="nav__item">
@@ -164,7 +164,7 @@ export default function LandingView({ onOpenApp }: Props) {
               <div
                 className="ly-collage span-6 start-4"
                 role="img"
-                aria-label={t('CutList outputs: sheet layout, client GST quote, vendor check, carpenter link and CNC files from one 3D model')}
+                aria-label={t('Boardline outputs: sheet layout, client GST quote, vendor check, carpenter link and CNC files from one 3D model')}
               >
                 {/* Set 1: Cutting sheet + client quote + board count */}
                 <div className="ly-collage__set is-on">
@@ -271,16 +271,16 @@ export default function LandingView({ onOpenApp }: Props) {
           <div className="wrap">
             <div className="section-head">
               <h2 id="product-h">
-                {t('CutList workspace for cabinet jobs.')}{' '}
+                {t('Boardline workspace for cabinet jobs.')}{' '}
                 <span className="muted">{t('Sheets, quotes and approvals stay in sync.')}</span>
               </h2>
             </div>
 
-            <div className="cl-app" data-visual="app-frame" role="img" aria-label={t('CutList workspace showing sheet nesting for a kitchen cabinet beside part sizes and cost totals')}>
+            <div className="cl-app" data-visual="app-frame" role="img" aria-label={t('Boardline workspace showing sheet nesting for a kitchen cabinet beside part sizes and cost totals')}>
               <aside className="cl-app__side" aria-hidden="true">
                 <div className="cl-app__brand">
-                  <span className="mark mark--initial">C</span>
-                  CutList
+                  <span className="mark mark--initial">B</span>
+                  Boardline
                 </div>
                 <div className="cl-app__nav is-on"><span>{t('Cutting plans')}</span><b>12</b></div>
                 <div className="cl-app__nav"><span>{t('Client jobs')}</span><b>5</b></div>
@@ -334,9 +334,9 @@ export default function LandingView({ onOpenApp }: Props) {
         {/* Screen 3: Dealt moment 1 (letters-assemble) */}
         <section className="section" id="statement" data-moment="letters-assemble" aria-labelledby="statement-h">
           <div className="wrap">
-            <h2 id="statement-h" className="mo-la__type">{t('CutList boards and cut lists')}</h2>
+            <h2 id="statement-h" className="mo-la__type">{t('Boardline boards and cut lists')}</h2>
             <p className="mo-la__sub">
-              {t('Stop pricing carpentry from a square-foot thumb rule. CutList counts every board, laminate sheet and metre of tape from your model, then adds your rooms, ceilings, painting and fee.')}
+              {t('Stop pricing carpentry from a square-foot thumb rule. Boardline counts every board, laminate sheet and metre of tape from your model, then adds your rooms, ceilings, painting and fee.')}
             </p>
             <div className="cl-statement-list">
               <span>{t('18 mm & 6 mm boards')}</span>
@@ -353,9 +353,9 @@ export default function LandingView({ onOpenApp }: Props) {
           <div className="wrap">
             <div className="grid grid--top">
               <div className="span-5">
-                <h2 id="workflow-h">{t('One 3D model, four CutList outputs')}</h2>
+                <h2 id="workflow-h">{t('One 3D model, four Boardline outputs')}</h2>
                 <p className="t-lead" style={{ marginTop: '16px', color: 'var(--ink)' }}>
-                  {t('Design cabinets by size inside CutList or upload exports from the tool you already use. Every part flows into your quote, supplier list, carpenter link and CNC files.')}
+                  {t('Design cabinets by size inside Boardline or upload exports from the tool you already use. Every part flows into your quote, supplier list, carpenter link and CNC files.')}
                 </p>
                 <div className="cl-formats" aria-label={t('Supported 3D tools and exports')}>
                   <span className="cl-format"><img src="/assets/icons/sketchup.svg" alt="SketchUp" />SketchUp</span>
@@ -403,7 +403,7 @@ export default function LandingView({ onOpenApp }: Props) {
         <section className="section" id="pricing" aria-labelledby="pricing-h">
           <div className="wrap">
             <div className="section-head">
-              <h2 id="pricing-h">{t('CutList plans and questions')}</h2>
+              <h2 id="pricing-h">{t('Boardline plans and questions')}</h2>
             </div>
 
             <div className="cl-plans">
@@ -455,15 +455,15 @@ export default function LandingView({ onOpenApp }: Props) {
                 <Arrow />
               </a>
             </div>
-            <p className="close__word" aria-hidden="true">CutList</p>
+            <p className="close__word" aria-hidden="true">Boardline</p>
           </div>
 
           <div className="closing__links">
             <div className="grid">
               <div className="span-4 stack-4">
                 <a className="nav__logo" href="#top">
-                  <span className="mark mark--initial" aria-hidden="true">C</span>
-                  CutList
+                  <span className="mark mark--initial" aria-hidden="true">B</span>
+                  Boardline
                 </a>
                 <p className="footer__lede">{t('Interior quotes, material orders and cutting plans from 3D models.')}</p>
               </div>
@@ -500,7 +500,7 @@ export default function LandingView({ onOpenApp }: Props) {
               </div>
             </div>
             <div className="footer__legal">
-              <span>© 2027 CutList &nbsp; <a href="/privacy.html">{t('Privacy')}</a> &nbsp; <a href="/terms.html">{t('Terms')}</a></span>
+              <span>© 2027 Boardline &nbsp; <a href="/privacy.html">{t('Privacy')}</a> &nbsp; <a href="/terms.html">{t('Terms')}</a></span>
               <span className="credits">{t('Product names and logos are trademarks of their owners.')}</span>
             </div>
           </div>

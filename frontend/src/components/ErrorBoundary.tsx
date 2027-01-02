@@ -13,7 +13,7 @@ export default class ErrorBoundary extends Component<{ children: ReactNode }, St
   }
 
   componentDidCatch(error: Error, info: ErrorInfo) {
-    console.error('CutList screen crashed', error, info.componentStack);
+    console.error('Boardline screen crashed', error, info.componentStack);
   }
 
   render() {

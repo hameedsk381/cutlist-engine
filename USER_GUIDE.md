@@ -51,17 +51,17 @@ Avoid:
 - Curved organic meshes unless they are real panels to cut.
 - Tiny hardware that can be mistaken for micro-parts.
 
-### No 3D model? Design the unit in CutList
+### No 3D model? Design the unit in Boardline
 
 On **New cutting plan**, choose **Design it here**.
 
-1. Pick what you are making: wardrobe, kitchen base, wall unit, tall unit, loft or bookshelf.
+1. Pick what you are making: a whole kitchen (see below), wardrobe, kitchen base, wall unit, tall unit, loft or bookshelf.
 2. Set the width, height, depth and skirting in mm, then the shutters, drawers, shelves and sections.
    **Auto** sections adds an upright wherever a shelf would be longer than 900 mm.
 3. Turn the unit by dragging it. **Look inside** hides the shutters, and tapping a board shows its name and size.
 4. Press **Make cutting plan**. The plan uses exactly the sizes shown.
 
-CutList stops you when a board would not fit on your sheet, and names the board. A back too big for one
+Boardline stops you when a board would not fit on your sheet, and names the board. A back too big for one
 sheet is joined behind an upright. To change a unit later, open its plan and press **Change the design**.
 Check your quote afterwards: labour, hardware and front areas stay as you typed them.
 
@@ -70,19 +70,35 @@ shelves. Leave a width empty to share what is left. **Set shelf heights** places
 the top of the bottom board to the underside of the shelf. **Arrange them for me** goes back to even sections.
 
 **Plan it from the clothes (wardrobes).** Set the outside size, then say how many long clothes, shirts and
-sarees on hangers have to fit, how much is folded and how many drawers you want. CutList sets the sections,
+sarees on hangers have to fit, how much is folded and how many drawers you want. Boardline sets the sections,
 rails, shelves and drawers, and says how many pieces do not fit. Everything can be changed afterwards. If AI
 is switched on you can paste what your client said instead; it only fills in the numbers, and lists what to
 ask when something is missing. Check the numbers before you plan.
 
-**Designer check.** While you change a wardrobe, CutList points out rails that are too low, too high or too
+**Plan a whole kitchen.** Choose **Whole kitchen**, pick the walls that get cabinets (one wall, an L, two facing
+walls or a U) and give the length you can use on each. Say where the water point, gas point and window are if
+you know, and the widths of the fridge, hob, chimney and sink. Press **Plan this kitchen**.
+
+- You get every cabinet in one 3D view, a plan from above, and the length of counter top to order.
+- The sink goes under the window when it can. The chimney and window stay free of wall units, and corners get
+  the filler strips that let drawers and handles clear.
+- Tap a cabinet (B1, W1, T1) to choose shutters, drawers or open, and the number of shelves. To move or resize
+  cabinets, change the room and plan again. That replaces the changes you made to single cabinets.
+- The whole kitchen is one cutting plan, one order list and one quote. Each board is named after its cabinet,
+  like "B3: Left side". A quote per sq ft counts the fronts that show, without the hidden part of a corner.
+- In a small kitchen something has to give. The designer check says what: for example too little counter beside
+  the hob.
+- It does not place a gas cylinder, built-in oven, island or loft, and it does not plan the stone.
+
+**Designer check.** While you change a kitchen, it points out a hob with no room beside it or in front of a
+window, too little counter by the sink, long walks and narrow passages. While you change a wardrobe, Boardline points out rails that are too low, too high or too
 long, shelves that are too close or may sag, and shutters that are too wide. It is advice: you can still make the
 cutting plan. The rules and where each one comes from are in `docs/DESIGN_RULES.md`. They come from published
 guides and have not been approved by a practising designer yet.
 
 **Cutouts.** Press **Add a cutout**, or tap a board and press **Cut a hole**. Choose a rectangle or a round
 hole and give its distance from two edges of the board, to the nearest side of the hole. A distance of 0
-makes a notch. Take the cut-out size of a sink or hob from its manual. CutList refuses a cutout that leaves
+makes a notch. Take the cut-out size of a sink or hob from its manual. Boardline refuses a cutout that leaves
 less than 10 mm of board at an edge or between two holes.
 
 Cutouts are in the DXF and G-code files. For a workshop that cuts by hand, the plan and the workshop link
@@ -159,7 +175,7 @@ When a job's quote is ready, press **Send version 1 for approval**. That fixes t
 
 **Set the stages with the quote.** Under **Fee, payment stages and note**, say when your client pays, such as 50% advance, 40% when carpentry reaches the site and 10% at handover. They must make 100%. Your client sees the rupee amounts and approves them with the quote. Without stages, the whole amount is one payment.
 
-**Record money as it moves.** Under **Payments** on the job, press **Money received** or **Money spent**. CutList only keeps the record. It does not move money, connect to your bank or check that a payment arrived.
+**Record money as it moves.** Under **Payments** on the job, press **Money received** or **Money spent**. Boardline only keeps the record. It does not move money, connect to your bank or check that a payment arrived.
 
 - **Tick a stage when the work reaches it.** Its money is then due. The jobs list shows what each client owes and the total due from everyone.
 - **Your client's link** shows each stage, what is due, what they have paid and what is left. It never shows what you spent.
@@ -174,7 +190,7 @@ When a job's quote is ready, press **Send version 1 for approval**. That fixes t
 Open **Purchases** on a client job to see everything its carpentry needs: boards, laminate, edge tape and hardware from all its cutting plans, added up.
 
 1. Tick what you want from one vendor and press **Order … ticked**. Type the vendor, the rates you agreed, and tax or transport. You can add anything else by hand. Save it as a draft.
-2. Press **Copy the order** and send it to the vendor yourself. The message has the items, the delivery address and the date. It leaves out your client's name. CutList does not send it.
+2. Press **Copy the order** and send it to the vendor yourself. The message has the items, the delivery address and the date. It leaves out your client's name. Boardline does not send it.
 3. Press **I have ordered this**. The items and rates are then fixed.
 4. When a delivery comes, type how much of each came, or press **Everything came**.
 5. Press **Record a payment** as you pay. It is also added to the job's money spent.
@@ -195,7 +211,7 @@ Open **On site** on a client job to keep track of the work.
 - **Copy the list for your team** makes a message of everything still to do, grouped by person, to paste into a chat.
 - **Photos** can be added several at a time. Set the room first and it applies to all of them.
 - **Everything is private until you press the eye** beside it. Then your client sees it through **See the work on site** on their link: tasks being done and done, and photos by date. They never see who does the work. Press the eye again to take it back.
-- **Location is removed.** Phone photos carry the place they were taken. CutList saves a new, smaller copy without it and does not keep the original, so keep your own if you need full size.
+- **Location is removed.** Phone photos carry the place they were taken. Boardline saves a new, smaller copy without it and does not keep the original, so keep your own if you need full size.
 - Photos can be JPEG, PNG or WebP, up to 20 MB each. If an iPhone photo is refused, set Camera, Formats to Most Compatible.
 - Each account has a limit on photo space, shown under **Add photos**. Deleting a photo, a job or your account deletes its files.
 - Ask before you photograph people, and before you show a client's home to anyone else.
@@ -219,7 +235,7 @@ A small firm can share one account's work. Open **Your team** at the bottom of t
 - **Staff see no amounts anywhere,** in downloads either. Do not write prices in a job name, a room name, an order note or the workshop note, because staff can read those.
 - A cutting plan made by staff uses your latest sheet price for that size, so your costs stay right.
 - **Removing someone** ends their access at once. Their work stays with you.
-- An existing CutList account can join only if it has no work of its own, because that work would be hidden. Invite another email instead.
+- An existing Boardline account can join only if it has no work of its own, because that work would be hidden. Invite another email instead.
 - You can have up to 10 people besides you. Everyone shares your monthly cutting plans and photo space.
 
 ### Whole home

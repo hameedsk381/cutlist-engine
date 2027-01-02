@@ -8,5 +8,5 @@ try {
   const diagram = await import('/assets/diagrams/diagram.js');
   diagram.default?.auto(document);
 } catch (err) {
-  console.error('CutList landing kit init failed:', err);
+  console.error('Boardline landing kit init failed:', err);
 }

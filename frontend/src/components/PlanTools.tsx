@@ -185,9 +185,12 @@ function measuredFront(size: [number, number, number] | null | undefined, name =
 
 /** One front for a single unit; in a whole home, one for each unit, or none if any could not be measured. */
 function measuredFronts(result: ProcessResult): FrontArea[] {
+  if (result.fronts?.length) return result.fronts.map(f => ({ ...f, rate: 0 }));
   if (!result.home) return [measuredFront(result.model_size)].filter((f): f is FrontArea => !!f);
-  const fronts = result.home.units.flatMap(u => Array.from({ length: u.quantity }, (_, i) =>
-    measuredFront(u.model_size, u.quantity > 1 ? `${u.name} ${i + 1}` : u.name)));
+  const fronts = result.home.units.flatMap(u => Array.from({ length: u.quantity }, (_, i) => {
+    const name = u.quantity > 1 ? `${u.name} ${i + 1}` : u.name;
+    return u.fronts?.length ? u.fronts.map(f => ({ ...f, name: `${name} - ${f.name}`, rate: 0 })) : [measuredFront(u.model_size, name)];
+  }).flat());
   return fronts.length <= 50 && fronts.every(f => f) ? (fronts as FrontArea[]) : [];
 }
 

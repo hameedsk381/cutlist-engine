@@ -40,9 +40,14 @@ POLL_INTERVAL_SECONDS = 2.0
 def add_design_facts(summary: dict, design: dict, config: ProcessConfig) -> None:
     """Write on each board where its cutouts go, for a workshop that marks them by hand,
     and list the hanging rails to buy."""
+    from .. import kitchen
     from ..cutouts import describe
     from ..furniture import build_parts, rails_of, spec_from_design
 
+    if kitchen.is_kitchen(design):
+        # The model is as big as the room, so a quote per sq ft cannot be read off its size.
+        summary["fronts"] = kitchen.fronts(kitchen.read(design))
+        return
     rails = [rail["length"] for rail in rails_of(spec_from_design(design))]
     if rails:
         summary["rails"] = rails   # hardware, so no board stands for it

@@ -1,11 +1,11 @@
-# CutList for SketchUp users
+# Boardline for SketchUp users
 
-How to get a cutting plan from a SketchUp model: model it so CutList can read
+How to get a cutting plan from a SketchUp model: model it so Boardline can read
 it, check it, send it, and fix what the check finds.
 
 Most interior designers draw in SketchUp. A model drawn to look good in a
 render is usually not a model a workshop can cut from. This guide shows the few
-habits that close that gap, and what to do when CutList tells you something is
+habits that close that gap, and what to do when Boardline tells you something is
 wrong.
 
 ## Contents
@@ -20,7 +20,7 @@ wrong.
 8. [Getting a model in by file instead](#8-getting-a-model-in-by-file-instead)
 9. [Special cases](#9-special-cases)
 10. [Troubleshooting](#10-troubleshooting)
-11. [What CutList does not read from SketchUp](#11-what-cutlist-does-not-read-from-sketchup)
+11. [What Boardline does not read from SketchUp](#11-what-boardline-does-not-read-from-sketchup)
 12. [One-page checklist](#12-one-page-checklist)
 
 ---
@@ -29,7 +29,7 @@ wrong.
 
 | | **Check and send** (extension) | **Export a file** (OBJ, DAE, STL) |
 |---|---|---|
-| What it reads | Each board's real length, width and thickness, straight from SketchUp | A triangle mesh of the whole model, which CutList turns back into boards |
+| What it reads | Each board's real length, width and thickness, straight from SketchUp | A triangle mesh of the whole model, which Boardline turns back into boards |
 | Rotated or scaled boards | Fine | Usually fine |
 | Units | Always correct (read in SketchUp's own units and converted) | You must export in millimetres |
 | Names | Your component names | Your group and component names, joined into long hierarchy names |
@@ -40,7 +40,7 @@ wrong.
 no export and tells you what to fix. Use a file export when you cannot install
 the extension or when the extension fails. Both give you the same plan screen.
 
-> **Honest status.** The part of CutList that judges the parts, builds the
+> **Honest status.** The part of Boardline that judges the parts, builds the
 > check window and makes the project has automated tests. The Ruby code that
 > runs inside SketchUp (measuring the model, opening the window, sending it) was
 > written without SketchUp available and has **never been run**. Expect a rough
@@ -51,7 +51,7 @@ the extension or when the extension fails. Both give you the same plan screen.
 
 ## 2. Model it so it can be cut
 
-CutList does not guess your design intent. It finds boards. A **board** is a
+Boardline does not guess your design intent. It finds boards. A **board** is a
 group or component that is a flat piece of sheet material with a real thickness.
 These ten habits make almost every model work.
 
@@ -59,7 +59,7 @@ These ten habits make almost every model work.
 
 Make every board its own **group or component** (right-click → *Make
 Component*). Do not leave boards as loose faces or merge a whole carcass into a
-single group, because CutList then sees one giant object, not its boards.
+single group, because Boardline then sees one giant object, not its boards.
 
 Components that are copies of each other (four identical shelves) are good.
 Each copy counts as a separate board, and identical sizes are merged into one
@@ -90,12 +90,12 @@ shop floor:
 
 ### 2.3.1 Use the same name for identical parts
 
-Name copies the same way (`Shelf`). Do not number them by hand; CutList groups
+Name copies the same way (`Shelf`). Do not number them by hand; Boardline groups
 them by name and size.
 
 ### 2.4 Keep hardware and decoration out, by name or by tag
 
-Anything that is not sheet material should be named or tagged so CutList leaves
+Anything that is not sheet material should be named or tagged so Boardline leaves
 it out. A part is left out if its **name, component name or tag** contains any
 of these words (whole words, any capitalisation, and `HingeCover` counts as
 `Hinge Cover`):
@@ -130,13 +130,13 @@ real size.
 ### 2.7 Set the material name to the thickness, if you use materials
 
 If you name materials, include the thickness in millimetres: `Plywood 18mm`,
-`Hardboard 6mm`. CutList compares it with the drawn thickness and warns when
+`Hardboard 6mm`. Boardline compares it with the drawn thickness and warns when
 they disagree (for example a board drawn 16 mm but painted `Plywood 18mm`).
 The **drawn** thickness is the one used.
 
 ### 2.8 Use standard board thicknesses
 
-CutList knows these sheet thicknesses: **3, 4, 6, 8, 9, 12, 15, 16, 18, 19 and
+Boardline knows these sheet thicknesses: **3, 4, 6, 8, 9, 12, 15, 16, 18, 19 and
 25 mm**.
 
 - A board within **0.5 mm** of one of these is read as that thickness. Drawn at
@@ -164,7 +164,7 @@ values. With a file export, see section 8.
 A base unit 720 mm high, 600 mm wide and 560 mm deep, with 18 mm carcass and a
 6 mm back.
 
-| Component name | Tag | Drawn size (mm) | What CutList does |
+| Component name | Tag | Drawn size (mm) | What Boardline does |
 |---|---|---|---|
 | Left side | Carcass | 720 × 560 × 18 | Board |
 | Right side | Carcass | 720 × 560 × 18 | Board (grouped with the left side) |
@@ -179,26 +179,26 @@ Result: 5 board sizes (6 pieces, because the two sides are the same size) on 2
 sheets: one 18 mm and one 6 mm.
 
 The size you see in SketchUp can be in any order: `720 × 560 × 18` and
-`18 × 720 × 560` are the same board. CutList always reads it as **length ≥
+`18 × 720 × 560` are the same board. Boardline always reads it as **length ≥
 width ≥ thickness**.
 
 ---
 
 ## 4. Install the extension and connect it
 
-You need desktop SketchUp that allows Ruby extensions, and a CutList account.
+You need desktop SketchUp that allows Ruby extensions, and a Boardline account.
 
 1. **Get the file.** It is `sketchup_plugin/cutlist_engine_loader.rb` in the
-   CutList repository.
+   Boardline repository.
 2. **Copy it into SketchUp's Plugins folder.**
    - Windows: `%AppData%\SketchUp\SketchUp <year>\SketchUp\Plugins\`
    - macOS: `~/Library/Application Support/SketchUp <year>/SketchUp/Plugins/`
 3. **Restart SketchUp.** A menu appears: **Extensions → Cutlist Engine**.
-4. **Create an API key.** In the CutList web app, open **API keys → Create API
+4. **Create an API key.** In the Boardline web app, open **API keys → Create API
    key** and copy the key. It is shown **once**. Keep it private.
-5. **Connect.** In SketchUp choose **Extensions → Cutlist Engine → CutList
+5. **Connect.** In SketchUp choose **Extensions → Cutlist Engine → Boardline
    connection…** and fill in:
-   - *Server address*: where your CutList runs, for example
+   - *Server address*: where your Boardline runs, for example
      `https://cutlist.example.com`, or `http://localhost:8000` if you run it on
      your own computer.
    - *API key*: the key you copied.
@@ -210,9 +210,9 @@ The menu items:
 
 | Item | What it does |
 |---|---|
-| **Check and send to CutList** | Reads your boards, shows the check window, sends on request. Recommended. |
-| Send to CutList (as a mesh) | Older path: uploads an OBJ of the model. No check window. |
-| CutList connection… | Sets the server address and API key. |
+| **Check and send to Boardline** | Reads your boards, shows the check window, sends on request. Recommended. |
+| Send to Boardline (as a mesh) | Older path: uploads an OBJ of the model. No check window. |
+| Boardline connection… | Sets the server address and API key. |
 | Export selection to OBJ for cutlist | Saves an OBJ next to your file. Nothing is sent. |
 | Export and run cutlist-engine | Runs the command-line tool on this computer. |
 
@@ -223,7 +223,7 @@ The menu items:
 1. **Choose what to read.** Select the furniture you want planned, or select
    nothing to read the **whole model**. Reading a selection is best when a
    model holds a whole room, because it avoids wardrobes, props and people.
-2. Choose **Extensions → Cutlist Engine → Check and send to CutList**.
+2. Choose **Extensions → Cutlist Engine → Check and send to Boardline**.
 3. A window opens. From top to bottom it shows:
    - **A headline.** Either "*N boards found*" with a count per thickness, or
      "*Not ready to send*".
@@ -236,9 +236,9 @@ The menu items:
 4. **Decide.**
    - If something needs fixing, close the window, fix the model, and run the
      check again. It is quick and changes nothing on the server.
-   - If it looks right, press **Send to CutList**. The button is greyed out
+   - If it looks right, press **Send to Boardline**. The button is greyed out
      when no boards were found.
-5. Your browser opens on CutList while the plan is made. A small model takes
+5. Your browser opens on Boardline while the plan is made. A small model takes
    seconds.
 
 Nothing is created on the server until you press **Send**. Running the check as
@@ -291,13 +291,13 @@ Messages come in three kinds:
 ### The cut-lengths tool
 
 Solid timber, beading and pipe are not cut from sheets. Use **Cut lengths** in
-the CutList web app for those; it plans pieces on stock bars.
+the Boardline web app for those; it plans pieces on stock bars.
 
 ---
 
 ## 7. What happens after you send
 
-A new project appears in your CutList projects with the model's title as its
+A new project appears in your Boardline projects with the model's title as its
 name. The plan is made from your boards with these **defaults**:
 
 - sheet size **2440 × 1220 mm** (8 × 4 ft)
@@ -344,7 +344,7 @@ Use this when the extension is unavailable.
 
 ### 8.1 Prepare the model
 
-Follow section 2. For a file export the habits matter more, because CutList has
+Follow section 2. For a file export the habits matter more, because Boardline has
 to rebuild boards from triangles.
 
 ### 8.2 Export
@@ -359,17 +359,17 @@ to rebuild boards from triangles.
 
 ### 8.3 Upload
 
-In the CutList web app: **Cutting plans → New cutting plan → I have a 3D file** (or, in a client job, **New carpentry from a design**), choose the file,
+In the Boardline web app: **Cutting plans → New cutting plan → I have a 3D file** (or, in a client job, **New carpentry from a design**), choose the file,
 set sheet size, board thickness and sheet price, then continue.
 
 ### 8.4 Units: the most common cause of wrong sizes
 
-- **OBJ and STL have no unit information.** CutList reads them as
+- **OBJ and STL have no unit information.** Boardline reads them as
   **millimetres**. Export in millimetres.
-- If a whole model is **under 20 units across**, CutList assumes you exported
+- If a whole model is **under 20 units across**, Boardline assumes you exported
   in **metres** and scales it by 1000, and says so in the plan's notes. This
   catches a Blender-style export. It does not catch **inches or centimetres**.
-- **DAE files declare their unit** (SketchUp writes inches). CutList reads it
+- **DAE files declare their unit** (SketchUp writes inches). Boardline reads it
   and converts to millimetres, and says so in the plan's notes
   ("This file declares its unit as 'inch'…"). If a DAE has no unit, the
   under-20-units metres guess above applies. If a declared unit would make the
@@ -380,7 +380,7 @@ set sheet size, board thickness and sheet price, then continue.
 ### 8.5 What is different from the extension
 
 - Names are joined from the whole hierarchy (`Mesh9 Component30_1 Group4 …`).
-  CutList keeps the board's own component name and drops the generic parts.
+  Boardline keeps the board's own component name and drops the generic parts.
 - A board that is not a **closed solid** is rebuilt from loose faces and is
   marked as less reliable. The plan lists these under *Good to know*.
 - Curved or decorative geometry is reported as "not flat panels" and left out.
@@ -434,7 +434,7 @@ plan.
 
 ### Scaled components
 
-A component stretched with the Scale tool is fine: CutList multiplies the
+A component stretched with the Scale tool is fine: Boardline multiplies the
 stretch into the size. A **mirrored** (flipped) component should read the same,
 but this has not been tried in SketchUp, so check one.
 
@@ -458,11 +458,11 @@ The limit is 5,000 parts per check.
 |---|---|---|
 | The **Cutlist Engine** menu is missing | The file is not in the Plugins folder, or SketchUp was not restarted, or the Ruby file has an error | Check the folder, restart, then open the **Ruby Console** (*Window → Ruby Console*) and look for an error to report |
 | "*No groups or components were found*" | Everything is loose geometry, or the selection holds no groups | Make each board a component, or select the furniture |
-| "*Could not reach … (SocketError…)*" | The server address is wrong, the server is down, or there is no internet | Check the address under *CutList connection…*; open it in a browser |
+| "*Could not reach … (SocketError…)*" | The server address is wrong, the server is down, or there is no internet | Check the address under *Boardline connection…*; open it in a browser |
 | "*The API key was not accepted*" | The key was mistyped, revoked, or belongs to another server | Create a new key in the web app and enter it again |
 | "*Could not check the model*" plus a message | The server rejected the request, or the server is older than the extension | Read the message; make sure the server has been updated to the same version as the extension |
 | The check window opens blank | The window did not receive the page | Close and run the check again; report it |
-| *Send to CutList* does nothing or shows an error | Not known: this part of the extension has not been run | Close and run the check again; use *Send to CutList (as a mesh)* meanwhile, and note any error in the Ruby Console |
+| *Send to Boardline* does nothing or shows an error | Not known: this part of the extension has not been run | Close and run the check again; use *Send to Boardline (as a mesh)* meanwhile, and note any error in the Ruby Console |
 
 ### In the check window
 
@@ -486,7 +486,7 @@ The limit is 5,000 parts per check.
 
 ---
 
-## 11. What CutList does not read from SketchUp
+## 11. What Boardline does not read from SketchUp
 
 Be aware of these so there are no surprises:
 
@@ -524,7 +524,7 @@ Before you check:
 
 Then:
 
-- [ ] Run **Check and send to CutList**.
+- [ ] Run **Check and send to Boardline**.
 - [ ] Fix every **Fix first** item.
 - [ ] Read every **Check** item.
 - [ ] Look at *Left out of the plan*.

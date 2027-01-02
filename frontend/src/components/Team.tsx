@@ -110,7 +110,7 @@ export function JoinView({ token, onJoined, onLeave }: { token: string; onJoined
             <form className="stack" onSubmit={e => void submit(e)}>
               <input type="email" value={info.email} readOnly hidden autoComplete="username" />
               <div className="field">
-                <label htmlFor="join-password">{t(info.has_account ? 'The password of your CutList account' : 'Choose a password')}</label>
+                <label htmlFor="join-password">{t(info.has_account ? 'The password of your Boardline account' : 'Choose a password')}</label>
                 <input
                   id="join-password" className="input" type="password" required minLength={info.has_account ? 1 : 8} value={password}
                   autoComplete={info.has_account ? 'current-password' : 'new-password'} placeholder={info.has_account ? '' : t('At least 8 characters')}
@@ -125,7 +125,7 @@ export function JoinView({ token, onJoined, onLeave }: { token: string; onJoined
             </p>
           </>
         ) : error ? <div className="notice notice-danger" role="alert">{error}</div> : <LoaderCircle size={28} className="spinner" />}
-        <button type="button" className="linklike" onClick={onLeave}>{t('Go to CutList')}</button>
+        <button type="button" className="linklike" onClick={onLeave}>{t('Go to Boardline')}</button>
       </section>
     </main>
   );

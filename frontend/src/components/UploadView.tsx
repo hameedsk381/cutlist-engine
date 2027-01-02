@@ -5,13 +5,13 @@ import { ArrowRight, Camera, Info, Box, ChevronRight, CircleCheck, LoaderCircle,
 import { friendlyError, readSketch, transcribeSpeech } from '../api';
 import { designKey, startDesign } from '../design';
 import DesignForm from './DesignForm';
-import type { DesignInput, ProcessConfig } from '../types';
+import type { Design, ProcessConfig } from '../types';
 
 interface Props {
   onUploadFile: (file: File, config: ProcessConfig) => void;
   onDescribe: (description: string, config: ProcessConfig) => void;
   /** Adds the "Design it here" choice. Needs an account, so the no-account page leaves it out. */
-  onDesign?: (design: DesignInput, config: ProcessConfig) => void;
+  onDesign?: (design: Design, config: ProcessConfig) => void;
   error: string | null;
   busy: boolean;
   /** M4 offcut shelf — present only in the SaaS flow, when the shelf is non-empty. */
@@ -42,7 +42,7 @@ export default function UploadView({
   offcutShelf, useOffcuts = false, onUseOffcutsChange, aiEnabled = false, hidePrice = false }: Props) {
   const fileRef = useRef<HTMLInputElement>(null);
   const [mode, setMode] = useState<'file' | 'describe' | 'design'>('file');
-  const [design, setDesign] = useState<DesignInput>(() => startDesign('wardrobe', 18));
+  const [design, setDesign] = useState<Design>(() => startDesign('wardrobe', 18));
   const [checkedDesign, setCheckedDesign] = useState<string | null>(null);
   const [file, setFile] = useState<File | null>(null);
   const [fileError, setFileError] = useState<string | null>(null);

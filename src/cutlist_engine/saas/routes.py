@@ -679,10 +679,11 @@ def _design_number(payload: dict, key: str, default: float) -> float:
 def _designed_model(raw, sheet: tuple[float, float], preview: bool = False) -> dict:
     """The model for what the design screen was filled in with. Every size is worked out here,
     never taken from the 3D view in the browser."""
+    from .. import kitchen
     from ..furniture import model_from_spec, spec_from_design
 
     try:
-        model = model_from_spec(spec_from_design(raw), sheet)
+        model = kitchen.model(kitchen.read(raw), sheet) if kitchen.is_kitchen(raw) else model_from_spec(spec_from_design(raw), sheet)
     except ValueError as exc:
         raise HTTPException(422, str(exc)) from exc
     if model["too_big"] and not preview:
@@ -698,20 +699,35 @@ def preview_design(payload: dict, user: User = Depends(get_member_firm)):
     return {
         **{key: model[key] for key in ("title", "parts", "notes", "hardware", "spec", "too_big", "sections", "rails")},
         "advice": _design_advice(model["spec"]),
+        **_kitchen_view(model),
     }
+
+
+def _kitchen_view(model: dict) -> dict:
+    """What only a kitchen has: the appliances in the picture, and the plan from above."""
+    from .. import kitchen
+
+    if not kitchen.is_kitchen(model["spec"]):
+        return {}
+    return {"props": model["props"], "counter_length": model["counter_length"], "floor_plan": kitchen.floor_plan(kitchen.read(model["spec"]))}
 
 
 def _design_advice(spec: dict) -> list[dict] | None:
     """What the designer skill for this kind of unit would change. None when there is no skill for it yet."""
+    from .. import kitchen
     from ..furniture import spec_from_design
-    from ..skills import wardrobe
+    from ..skills import kitchen as kitchen_skill, wardrobe
 
-    if spec["kind"] != "wardrobe":
+    if kitchen.is_kitchen(spec):
+        found = kitchen_skill.review(kitchen.read(spec))
+    elif spec["kind"] == "wardrobe":
+        found = wardrobe.review(spec_from_design(spec))
+    else:
         return None
-    reasons = {rule.id: {"why": rule.why, "source": rule.source} for rule in wardrobe.RULES.values()}
+    reasons = {rule.id: {"why": rule.why, "source": rule.source} for rule in (*wardrobe.RULES.values(), *kitchen_skill.RULES.values())}
     return [
         {"rule": f.rule, "level": f.level, "text": f.text, "values": f.values, **reasons.get(f.rule, {"why": "", "source": ""})}
-        for f in wardrobe.review(spec_from_design(spec))
+        for f in found
     ]
 
 

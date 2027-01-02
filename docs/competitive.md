@@ -1,11 +1,11 @@
-# Competitive Landscape — CutList vs the market
+# Competitive Landscape — Boardline vs the market
 
 *Researched 2026-11-16. Prices/features as reported by vendors and roundup articles at that date; verify before quoting externally.*
 
 *Our own claims were checked against the code on 2026-11-16, including the
 describe, glTF, 1D and SketchUp work done that day (uncommitted at time of writing). Each one below is marked **Shipped**, **Partial** or **Not built**.*
 
-CutList competes in three tiers. We sit in the gap between them: **3D model →
+Boardline competes in three tiers. We sit in the gap between them: **3D model →
 reviewed cut list → CNC-ready files**, as a multi-user SaaS with a self-host
 option and offcut reuse. A sentence now takes the same route for carcass
 furniture (see win 1).
@@ -49,7 +49,7 @@ answer is CNC files, share links, offcut reuse and cost reports.
 
 ---
 
-## Where CutList wins
+## Where Boardline wins
 
 1. **Natural language → parts → CNC files.** — *Shipped (carcass furniture).*
    "Wardrobe 2100 high, 1200 wide, 2 shutters, 4 shelves" becomes a real 3D
@@ -110,7 +110,7 @@ answer is CNC files, share links, offcut reuse and cost reports.
    panel and a handle, and every part reads exactly. No SketchUp or Fusion
    model drawn by a real designer is in it yet; add those before any accuracy
    claim.
-4. **SketchUp extension** — *Written, untested.* "Send to CutList" uploads
+4. **SketchUp extension** — *Written, untested.* "Send to Boardline" uploads
    the model to a hosted or self-hosted server with an API key. It has not
    been run inside SketchUp yet. Test it, package it as an `.rbz`, then list
    it in the SketchUp extension directory. OpenCutList's is GPL and well known.

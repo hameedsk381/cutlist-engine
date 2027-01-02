@@ -1,4 +1,4 @@
-CutList includes this software in the web app.
+Boardline includes this software in the web app.
 
 --- Sculta (https://github.com/wrong-nebula/sculta) ---
 

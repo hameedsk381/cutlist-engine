@@ -249,7 +249,7 @@ function OrderCard({ order, busy, onEdit, onPlace, onCancel, onDelete, onReceive
         {order.status !== 'cancelled' && <button type="button" className="btn" onClick={() => void copy()}><ClipboardCopy size={16} /> {t('Copy the order')}</button>}
         {order.status === 'draft' && (
           <>
-            <button type="button" className="btn btn-primary" disabled={busy} onClick={() => { if (window.confirm(tf('Mark this order as placed with {vendor}? Its items and rates are fixed after that. CutList does not send it for you.', { vendor: order.vendor }))) void onPlace(); }}>{t('I have ordered this')}</button>
+            <button type="button" className="btn btn-primary" disabled={busy} onClick={() => { if (window.confirm(tf('Mark this order as placed with {vendor}? Its items and rates are fixed after that. Boardline does not send it for you.', { vendor: order.vendor }))) void onPlace(); }}>{t('I have ordered this')}</button>
             <button type="button" className="linklike" disabled={busy} onClick={onEdit}>{t('Edit')}</button>
             <button type="button" className="linklike" disabled={busy} onClick={() => { if (window.confirm(t('Delete this draft?'))) void onDelete(); }}>{t('Delete')}</button>
           </>
