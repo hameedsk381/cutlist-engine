@@ -1,22 +1,67 @@
 <!doctype html>
-<html lang="en">
+<html lang="en" data-type="software" data-radius="soft" data-ground="sand" data-buttons="tonal" data-motion>
   <head>
     <meta charset="UTF-8" />
-    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <meta name="description" content="For freelance interior designers and small firms in India. CutList turns your 3D design into a client quote, a material order and a cutting plan, then tracks approval, payments and site work." />
-    <meta name="theme-color" content="#ffffff" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+    <title>CutList: interior quotes and cutting plans from 3D models</title>
+    <meta name="description" content="For freelance interior designers and small firms in India. Turn 3D cabinet models into client quotes, material orders, cutting plans and CNC files." />
     <meta property="og:type" content="website" />
     <meta property="og:site_name" content="CutList" />
-    <meta property="og:title" content="CutList — interior quotes from your 3D design" />
-    <meta property="og:description" content="Your 3D design already knows what the furniture costs. Turn it into a client quote, a material order and a cutting plan, and run the job from one place." />
-    <meta name="twitter:card" content="summary" />
-    <title>CutList — interior quotes from your 3D design</title>
+    <meta property="og:title" content="CutList: interior quotes and cutting plans from 3D models" />
+    <meta property="og:description" content="Turn 3D cabinet models into client quotes, material orders, cutting plans and CNC files. Free plan includes 50 cutting plans a month." />
+    <meta property="og:image" content="share.jpg" />
+    <meta name="twitter:card" content="summary_large_image" />
+    <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
+    <meta name="theme-color" content="#f7f9fa" />
+    <meta name="site-kind" content="software" />
+    <meta name="page-type" content="software" />
+    <!-- <link rel="canonical" href="https://cutlist.example/"> -->
     <link rel="preconnect" href="https://fonts.googleapis.com" />
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-    <link href="https://fonts.googleapis.com/css2?family=Geist:wght@400..600&family=Geist+Mono:wght@400..500&family=Noto+Sans+Devanagari:wght@400;600;700&display=swap" rel="stylesheet" />
-    <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'><rect width='32' height='32' rx='8' fill='%23171717'/><path d='M8 9h16v14H8z M8 16h9 M17 9v14' fill='none' stroke='white' stroke-width='2.2'/></svg>" />
+    <link href="https://fonts.googleapis.com/css2?family=Geist:wght@400..700&family=Geist+Mono:wght@400..500&family=Noto+Sans+Devanagari:wght@400;600;700&display=swap" rel="stylesheet" />
+
+    <!-- Taste skill kit stylesheets (active on the landing page) -->
+    <link data-taste="1" rel="stylesheet" href="/assets/system.css" />
+    <link data-taste="1" rel="stylesheet" href="/assets/ui/cards.css" />
+    <link data-taste="1" rel="stylesheet" href="/assets/motion/motion.css" />
+    <link data-taste="1" rel="stylesheet" href="/assets/backgrounds/backgrounds.css" />
+    <link data-taste="1" rel="stylesheet" href="/assets/layout/layout.css" />
+    <link data-taste="1" rel="stylesheet" href="/assets/icons/icon.css" />
+    <link data-taste="1" rel="stylesheet" href="/assets/diagrams/diagram.css" />
+    <link data-taste="1" rel="stylesheet" href="/assets/moments/letters-assemble/moment.css" />
+    <link data-taste="1" rel="stylesheet" href="/assets/moments/line-carries-colour/moment.css" />
+    <link data-taste="1" rel="stylesheet" href="/landing.css" />
+
+    <style data-taste="1">
+      :root {
+        --p-bg: #f7f9fa; --p-surface: #ecf0f2; --p-ink: #1f3038; --p-muted: #5d6b72;
+        --p-accent: #0d7480; --p-accent-ink: #ffffff; --p-action: #0d7480; --p-action-ink: #ffffff;
+        --p-inv-bg: #1f3038; --p-inv-surface: #2c3c44; --p-inv-ink: #f7f9fa; --p-inv-muted: #9ea7ab;
+        --p-inv-accent: #f7f9fa; --p-inv-accent-ink: #1f3038; --p-inv-action: #f7f9fa; --p-inv-action-ink: #1f3038;
+        --font-display: "Geist", "Noto Sans Devanagari", system-ui, sans-serif;
+        --font-text: "Geist", "Noto Sans Devanagari", system-ui, sans-serif;
+        --font-mono: "Geist Mono", ui-monospace, "SFMono-Regular", Menlo, Consolas, monospace;
+        --display-weight: 500;
+        --display-tracking: -0.035em;
+        --display-tracking-xl: -0.045em;
+      }
+    </style>
+
+    <!-- Existing signed-in app stylesheet (enabled automatically when leaving the landing page) -->
+    <link id="app-css" rel="stylesheet" href="/app.css" media="not all" />
+
+    <!-- A file, not an inline script: the site's security policy blocks inline scripts. -->
+    <script src="/boot.js"></script>
+    <script data-taste="1" src="/assets/backgrounds/backgrounds.js"></script>
+    <link rel="modulepreload" href="/assets/moments/moments.js" />
+    <link rel="modulepreload" href="/assets/moments/lib.js" />
+    <link rel="modulepreload" href="/assets/moments/letters-assemble/moment.js" />
+    <link rel="modulepreload" href="/assets/moments/line-carries-colour/moment.js" />
   </head>
   <body>
+    <!-- type: software
+         deal: hero triptych, nav nav-mega, close close-word, footer footer-statement, rhythm space, buttons tonal, mark initial, palette cool-white-slate, type geist
+         moments: letters-assemble (#statement), line-carries-colour (#features) -->
     <div id="root"></div>
     <noscript>CutList needs JavaScript. Please turn it on and reload the page.</noscript>
     <script type="module" src="/src/main.tsx"></script>

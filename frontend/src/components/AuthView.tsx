@@ -7,6 +7,7 @@ import type { SaaSUser } from '../types';
 interface Props {
   onAuthed: (user: SaaSUser) => void;
   onTryWithoutAccount: () => void;
+  onBack?: () => void;
 }
 
 type Mode = 'login' | 'signup' | 'forgot' | 'reset';
@@ -26,7 +27,7 @@ function takeResetToken(): string {
   }
 }
 
-export default function AuthView({ onAuthed, onTryWithoutAccount }: Props) {
+export default function AuthView({ onAuthed, onTryWithoutAccount, onBack }: Props) {
   const [resetToken] = useState(takeResetToken);
   const [mode, setMode] = useState<Mode>(resetToken ? 'reset' : 'login');
   const [email, setEmail] = useState('');
@@ -161,6 +162,14 @@ export default function AuthView({ onAuthed, onTryWithoutAccount }: Props) {
         <button type="button" className="linklike" onClick={onTryWithoutAccount}>
           {t('Try it without an account →')}
         </button>
+        {onBack && (
+          <>
+            {' · '}
+            <button type="button" className="linklike" onClick={onBack}>
+              {t('Back to home')}
+            </button>
+          </>
+        )}
       </p>
       <p className="muted small" style={{ textAlign: 'center' }}>
         <a href="/terms.html" target="_blank" rel="noopener">{t('Terms')}</a>

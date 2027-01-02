@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react';
 import { t } from './i18n';
-import { Check, LayoutGrid, LoaderCircle, LogIn, LogOut, MessageCircle, RotateCcw } from 'lucide-react';
+import { Check, LayoutGrid, LoaderCircle, LogOut, MessageCircle, RotateCcw } from 'lucide-react';
 import LanguageSwitch from './components/LanguageSwitch';
 import UploadView from './components/UploadView';
 import ReviewView from './components/ReviewView';
@@ -36,6 +36,9 @@ const JOIN_TOKEN = (() => {
   return token;
 })();
 
+/** The landing page's menu and motion start once per page load, so going back to it is a full load. */
+const goHome = () => window.location.assign('/');
+
 export default function App() {
   const [view, setView] = useState<AppView>('upload');
   const [busy, setBusy] = useState<string | null>(null);
@@ -49,6 +52,15 @@ export default function App() {
   );
   const [user, setUser] = useState<SaaSUser | null>(null);
   const [joinToken, setJoinToken] = useState(JOIN_TOKEN);
+
+  useEffect(() => {
+    const isLanding = authState === 'anon';
+    const appCss = document.getElementById('app-css') as HTMLLinkElement | null;
+    if (appCss) appCss.media = isLanding ? 'not all' : 'all';
+    document.querySelectorAll<HTMLLinkElement | HTMLStyleElement>('[data-taste]').forEach((el) => {
+      el.disabled = !isLanding;
+    });
+  }, [authState]);
 
   useEffect(() => {
     if (OPENED_BY_RESET_LINK || !getSaasToken()) return; // 'auth' or 'anon' already
@@ -143,8 +155,7 @@ export default function App() {
 
   const signOut = () => {
     clearSaasToken();
-    setUser(null);
-    setAuthState('anon');
+    goHome();
   };
 
   // --- SaaS routing --------------------------------------------------------
@@ -195,25 +206,7 @@ export default function App() {
   }
 
   if (authState === 'anon') {
-    return (
-      <div className="app">
-        <header className="topbar">
-          <div className="topbar-inner">
-            <div className="brand">
-              <span className="brand-mark" aria-hidden="true"><LayoutGrid size={20} /></span>
-              <span className="brand-name">CutList</span>
-            </div>
-            <div className="topbar-actions">
-            <LanguageSwitch />
-              <button type="button" className="btn btn-ghost" onClick={() => setAuthState('auth')}>
-                <LogIn size={18} /> {t('Sign in')}
-              </button>
-            </div>
-          </div>
-        </header>
-        <LandingView onOpenApp={() => setAuthState('auth')} />
-      </div>
-    );
+    return <LandingView onOpenApp={() => setAuthState('auth')} />;
   }
 
   if (authState === 'auth') {
@@ -225,6 +218,7 @@ export default function App() {
             setAuthState('saas');
           }}
           onTryWithoutAccount={() => setAuthState('legacy')}
+          onBack={goHome}
         />
       </div>
     );
@@ -269,7 +263,7 @@ export default function App() {
           <div className="topbar-actions">
             <LanguageSwitch />
             {authState === 'legacy' && (
-              <button type="button" className="btn btn-ghost" onClick={() => setAuthState('anon')}>
+              <button type="button" className="btn btn-ghost" onClick={goHome}>
                 <span className="brand-name">{t('Sign in')}</span>
               </button>
             )}

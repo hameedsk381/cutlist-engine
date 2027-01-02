@@ -22,3 +22,39 @@ dist-ssr
 *.njsproj
 *.sln
 *.sw?
+
+# Design tool working files (a browser profile and screenshots)
+.taste-skill/
+/shots/
+
+# The landing page kit is large and mostly demos. Only what the page loads is in the repo:
+# add a line here when the page starts using another file.
+/public/assets/**
+!/public/assets/**/
+!/public/assets/system.css
+!/public/assets/system.js
+!/public/assets/backgrounds/backgrounds.css
+!/public/assets/backgrounds/backgrounds.js
+!/public/assets/diagrams/diagram.css
+!/public/assets/diagrams/diagram.js
+!/public/assets/icons/icon.css
+!/public/assets/icons/icons-credits.json
+!/public/assets/icons/blender.svg
+!/public/assets/icons/rhinoceros.svg
+!/public/assets/icons/sketchup.svg
+!/public/assets/icons/xlsx.svg
+!/public/assets/icons/ui-box.svg
+!/public/assets/icons/ui-cpu.svg
+!/public/assets/icons/ui-receipt.svg
+!/public/assets/icons/ui-scissors.svg
+!/public/assets/icons/ui-shopping-cart.svg
+!/public/assets/layout/layout.css
+!/public/assets/layout/layout.js
+!/public/assets/moments/lib.js
+!/public/assets/moments/moments.js
+!/public/assets/moments/letters-assemble/moment.*
+!/public/assets/moments/line-carries-colour/moment.*
+!/public/assets/motion/motion.css
+!/public/assets/motion/motion.js
+!/public/assets/ui/cards.css
+!/public/assets/ui/ui.js
